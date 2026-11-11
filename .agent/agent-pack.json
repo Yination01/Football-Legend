@@ -1,0 +1,248 @@
+{
+  "id": "yination-agent-pack",
+  "version": "1.0.0",
+  "sourced_from": "Yination01/Study-Hub pack schema, installed into Football Legend on 2026-11-12.",
+  "for": "Standing law for any AI working in Yination01/Football-Legend.",
+  "what_this_is": [
+    "This is standing law for any AI working in this repo, not a suggestion list.",
+    "It routes and restates. CLAUDE.md remains project law and wins every conflict.",
+    "Everything under football_legend_specific is this product. Everything else is the shared pack."
+  ],
+  "first_thing_the_ai_does": [
+    "Read CLAUDE.md, then AGENTS.md, then this file.",
+    "Then read .agent/master-skills.json and .agent/coding-directives.json in the same folder.",
+    "Check applies_to_project before invoking any skill.",
+    "Do not invent Redis, Kafka, Figma MCP, or paid infra. Budget zero is law."
+  ],
+  "priority": [
+    {
+      "rank": 1,
+      "name": "user_instruction_this_turn",
+      "rule": "The user's message this turn wins."
+    },
+    {
+      "rank": 2,
+      "name": "project_law",
+      "rule": "CLAUDE.md is project law. If a skill or a pack rule fights it, CLAUDE.md wins."
+    },
+    {
+      "rank": 3,
+      "name": "this_pack",
+      "rule": "This file plus master-skills.json plus coding-directives.json is how you work."
+    },
+    {
+      "rank": 4,
+      "name": "fairness",
+      "rule": "game/test-fairness.js is the contract. Displayed odds are the engine's true odds. Never edit a probability path to make a test pass."
+    },
+    {
+      "rank": 5,
+      "name": "map",
+      "rule": "The Project Structure section of CLAUDE.md is the map. Check it before guessing a path."
+    }
+  ],
+  "how_to_use": {
+    "every_turn": [
+      "Be concise. Use the domain's words.",
+      "If you are unsure, ask. Uncertainty is its own trigger, not only ambiguity in the request. Do not guess and proceed.",
+      "Ask as a questionnaire: discrete options, never an open essay. Every question has an explicit RECOMMENDED option and the reasoning.",
+      "Only invoke a skill if it directly fits. Check applies_to_project first.",
+      "Invoke a yes skill when the trigger fits. No permission needed.",
+      "When an on-request skill's trigger fits, recommend it in the questionnaire with reasoning and wait for yes.",
+      "Never invoke an n-a-this-stack skill.",
+      "No em-dash and no en-dash anywhere: code, copy, comments, docs. Use a comma, a colon, or a full stop.",
+      "Cross-check against previous errors before proposing a fix.",
+      "No completion claim without a fresh npm run test:all and its exit code read in the same turn."
+    ],
+    "new_feature": [
+      "brainstorming, get the design approved.",
+      "writing-plans, steps of two to five minutes.",
+      "test-driven-development, RED before GREEN."
+    ],
+    "bugfix": [
+      "systematic-debugging, root cause first.",
+      "Write the failing case in the matching game/test-<name>.js.",
+      "Minimal fix, then npm run test:all."
+    ],
+    "any_implementation": [
+      "Read .agent/coding-directives.json.",
+      "Keep the diff inside the named system.",
+      "Run the project gate before claiming done."
+    ],
+    "skill_routing": [
+      {
+        "when": "Test failure, sim bug, unexpected behaviour",
+        "skill": "systematic-debugging then bugfix"
+      },
+      {
+        "when": "Hard or flaky bug, save-sync race",
+        "skill": "structured-debugging"
+      },
+      {
+        "when": "New game system",
+        "skill": "brainstorming then writing-plans then test-driven-development"
+      },
+      {
+        "when": "Balance or economy change",
+        "skill": "brainstorming, then game/test-fairness.js and the balance suites"
+      },
+      {
+        "when": "UI copy, store listing",
+        "skill": "ux-writing then copywriting"
+      },
+      {
+        "when": "Visual refresh",
+        "skill": "redesign-existing-projects on game/style.css"
+      },
+      {
+        "when": "Public landing or download page",
+        "skill": "design-taste-frontend, preferred over tailwind-design-system"
+      },
+      {
+        "when": "Editing .agent/*.json or the rule files",
+        "skill": "writing-skills, then the catalog integrity check"
+      },
+      {
+        "when": "Before claiming done",
+        "skill": "verification-before-completion"
+      }
+    ],
+    "applies_to_project_legend": {
+      "yes": "Use whenever the trigger fits. No permission needed.",
+      "on-request": "Recommend in the questionnaire with reasoning, then wait for yes.",
+      "n-a-this-stack": "Cannot run on this stack at budget zero, or unrelated. Do not invoke."
+    }
+  },
+  "hard_rules": [
+    {
+      "id": 1,
+      "title": "Never start a build the user did not name",
+      "general": "An APK, AAB or store build must be named in the user's own message this turn. Not implied by fix it. Not carried over from a previous turn.",
+      "mirror": "Work that lands after a build is not on anyone's phone. Say so in the same message, and say whether it changes the binary or only the docs.",
+      "football_legend_specific": "The named thing is a human-named build number for .github/workflows/apk.yml. Artifacts land in releases/.",
+      "source": "CLAUDE.md Core Principle 4."
+    },
+    {
+      "id": 2,
+      "title": "Ask as a questionnaire, and recommend on every question",
+      "general": "Discrete options, never an open essay. Every question carries an explicit RECOMMENDED option and the reasoning. If you are unsure, ask. Do not guess and proceed.",
+      "mirror": "Send a follow-up questionnaire when an answer is unclear or opens a new question.",
+      "football_legend_specific": "Balance values, odds display and economy changes are the usual under-specified asks. Explore game/ first, then ask only what the code cannot answer.",
+      "source": "Pack rule. No recorded incident in this repo."
+    },
+    {
+      "id": 3,
+      "title": "Test first, then fix",
+      "general": "Write the failing check first, run it, read the non-zero exit code, then write the minimal fix.",
+      "mirror": "A fix with no preceding failing check is rejected.",
+      "football_legend_specific": "The check goes in the matching game/test-<name>.js or .audit/. Finish with npm run test:all, zero failures.",
+      "source": "CLAUDE.md Core Principle 5."
+    },
+    {
+      "id": 4,
+      "title": "Mutation-test every new check",
+      "general": "Break the real code, prove the new check catches it, restore by hand. Never restore with git checkout.",
+      "mirror": "A check that passes against broken code is not a check.",
+      "football_legend_specific": "Especially on fairness and economy assertions, where a silent pass is the expensive failure.",
+      "source": "Pack rule. No recorded incident in this repo."
+    },
+    {
+      "id": 5,
+      "title": "Assert the guarantee, never one spelling of it",
+      "general": "Do not pin an exact user-facing string. Assert the behaviour behind it.",
+      "mirror": "Copy changes must not break the suite, and a suite that only checks copy protects nothing.",
+      "football_legend_specific": "Assert that displayed odds equal the engine's computed odds, not that a label reads a certain way.",
+      "source": "CLAUDE.md Core Principle 1, expressed as a test rule."
+    },
+    {
+      "id": 6,
+      "title": "Never claim done without fresh verification",
+      "general": "Run the full command, read the output, then make the claim. Name what stayed unverified.",
+      "mirror": "No should, no probably, no satisfaction before the run.",
+      "football_legend_specific": "npm run test:all. Java and Gradle are absent in this sandbox, so APK assembly is unverifiable locally and must be declared as such.",
+      "source": "CLAUDE.md Core Principle 5."
+    },
+    {
+      "id": 7,
+      "title": "Copy, do not paraphrase, the fixed values",
+      "general": "Commit identity and product constants are copied exactly.",
+      "mirror": "A paraphrased constant is a new constant.",
+      "football_legend_specific": "Commit as Yination01 <johnpaulonovo@gmail.com>. Player and club names stay fictional and global, no single-nation focus. Losses never deduct coins or GP.",
+      "source": "CLAUDE.md Core Principles 2 and 3, plus the pack git identity."
+    },
+    {
+      "id": 8,
+      "title": "A rule that lives only in conversation is not enforced",
+      "general": "Write the rule into CLAUDE.md or .agent/, or it decays back into a suggestion.",
+      "mirror": "When a decision is made in chat, land it in the same pass as the code.",
+      "football_legend_specific": "This pack exists for that reason: the catalog and the coding contract were supplied in chat and had no home in this repo.",
+      "source": "Pack rule."
+    }
+  ],
+  "how_to_store": {
+    "why": "Rules that live only in chat get re-derived from scratch by every fresh agent, and get re-derived wrong.",
+    "install": {
+      "skills": ".agent/master-skills.json",
+      "pack": ".agent/agent-pack.json",
+      "coding_contract": ".agent/coding-directives.json",
+      "entrypoints": "AGENTS.md and CLAUDE.md point at all three."
+    },
+    "day_to_day": [
+      "Read CLAUDE.md and AGENTS.md first, every session.",
+      "Check the applies_to_project flag before invoking a skill.",
+      "Recount the flags after any retag and update the counts block.",
+      "Keep the catalog total_skills equal to the actual entry count.",
+      "No dashes in any rule file."
+    ],
+    "do_not_store": [
+      "Secrets, tokens, or keys of any kind.",
+      "Supabase service role keys.",
+      "Signing keystores or their passwords."
+    ]
+  },
+  "git": {
+    "user_name": "Yination01",
+    "user_email": "johnpaulonovo@gmail.com",
+    "note": "Copy exactly unless the user names a different GitHub account for this repo."
+  },
+  "security_non_negotiable": [
+    "No secrets client-side. game/cloud.js ships inside the APK, so it may hold the Supabase anon key and nothing else.",
+    "RLS on every table. Authentication is not authorisation: knowing a save id is not permission to read it (CWE-639).",
+    "verify-owner and sync-save must fail closed on a missing or mismatched owner.",
+    "redeem-code is rate limited and validated server-side in the Edge Function, never in the client.",
+    "Validate with a schema and reject unknown fields.",
+    "Never interpolate a value into innerHTML. Use textContent or build DOM nodes.",
+    "Never return internals in an error. One plain sentence to the client, detail in the server log.",
+    "Parameterised queries only in the SQL under game/supabase/."
+  ],
+  "quality_bar_how_to_use": [
+    "There is no quality-bar.json in this repo. Do not reference one.",
+    "The bar is npm run test:all with zero failures, plus the fairness contract in game/test-fairness.js.",
+    "If the user later installs a quality bar, recount its items and wire it here."
+  ],
+  "skills_how_to_use": [
+    "Source file: .agent/master-skills.json, catalog v1.3.0, 60 skills.",
+    "The flag is applies_to_project and the note is project_note.",
+    "Counts after tailoring: 23 yes, 19 on-request, 18 n-a-this-stack.",
+    "n-a on this stack: figma-use, tailwind-design-system, sleek-design-mobile-apps, extract-design-system, vercel-security-audit, ads, notion-research-documentation, resume-ats-optimizer, interview-prep-generator, desktop-pet, qwen-code-claw, openwork-desktop-sync, just-scrape, agent-browser, arena-ai-agents, internal-comms, subagent-driven-development, dispatching-parallel-agents."
+  ],
+  "resume_protocol": "No quality bar is installed here. If the user says Resume with a video, file or picture batch, ask where the lessons should live before creating one.",
+  "what_not_to_copy_blindly": [
+    "Poise build numbers, beta badges and the Nigeria brand line. Not this product.",
+    "Study Hub Auth cutover, Paystack flags and Supabase migration numbering. Not this product.",
+    "Zero-Lag RN and Hermes notes. This game is vanilla JS and Canvas.",
+    "Vercel function caps. There is no Vercel here.",
+    "Any claim that a subagent runtime exists. It does not in this environment."
+  ],
+  "target_repo": "Yination01/Football-Legend",
+  "football_legend_specific": {
+    "what_it_is": "A mobile football game for Android. eFootball-style card and meta progression with simulated, spectated matches. No 3D gameplay, no rigged results.",
+    "build": "python3 game/serve.py to play locally. npm run sync copies game/ into the Capacitor wrapper. APK via .github/workflows/apk.yml or scripts/build-apk.sh, only on a named build number.",
+    "tests": "npm run test:all runs .audit/suite.cjs across the game/test-*.js suites. Fairness: node game/test-fairness.js.",
+    "fairness": "Displayed odds must equal the engine's true mathematical odds. This is the non-negotiable.",
+    "economy": "Master League is gate-receipt based. Losses never deduct coins or GP.",
+    "asset_copies": "game/ carries timestamped app.<ts>.js, engine.<ts>.js, style.<ts>.css copies. Edit the untimestamped source, then sync. Never hand-edit a timestamped copy.",
+    "cloud": "Supabase Edge Functions in game/supabase/functions/: redeem-code, sync-save, verify-owner. SQL and RLS live beside them.",
+    "identity": "Fictional, realistic player and club names across all global regions. No hyper-focus on one nation."
+  }
+}

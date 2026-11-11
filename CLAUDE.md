@@ -27,3 +27,17 @@ releases/   Built APKs and Play Store AAB bundles.
 - **Sync game to Capacitor Android:** `npm run sync`
 - **Build local APK (PowerShell):** `.\scripts\build-apk.ps1`
 - **Build local APK (Bash):** `./scripts/build-apk.sh`
+
+## Agent pack
+
+`.agent/` holds the standing pack, installed 2026-11-12. This file still wins
+every conflict.
+
+| file | what |
+|---|---|
+| `.agent/coding-directives.json` | the coding contract: minimalism, assumption halt, surgical edits, TDD, premium interaction, visual stability, each with a `project_note` for this stack |
+| `.agent/master-skills.json` | skills catalog v1.3.0, 60 skills, `applies_to_project`: 23 yes, 19 on-request, 18 n-a-this-stack |
+| `.agent/agent-pack.json` | priority ladder, the eight hard rules mapped onto the principles above, routing, git identity, security non-negotiables |
+
+Check `applies_to_project` before invoking a skill. Never invoke an
+`n-a-this-stack` skill. No em-dash and no en-dash in any rule file.

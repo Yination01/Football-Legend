@@ -1,0 +1,140 @@
+{
+  "id": "yination-coding-directives",
+  "version": "1.0.0",
+  "sourced_from": "Two rule payloads supplied in chat on 2026-11-12: Strict AI Coding Agent, 6 directives, and Senior Software Engineer, 4 directives.",
+  "for": "Yination01/Football-Legend",
+  "stack": "Zero dependency vanilla JS and Canvas in game/ (engine.js, app.js, ml.js, cloud.js), python3 game/serve.py, Supabase Edge Functions in Deno TypeScript, Capacitor Android wrapper in app/ with Gradle, GitHub Actions APK, budget zero.",
+  "what_this_is": [
+    "The coding contract: how much code to write, when to stop and ask, how wide a diff may be, how a defect gets fixed, and how interaction and changing numbers must behave.",
+    "directive, enforcement_protocol and second_payload are verbatim from the source payloads. Nothing was paraphrased.",
+    "project_note is the tailoring. It names the real paths, commands and gaps for this stack."
+  ],
+  "priority": [
+    "1. The user's message this turn.",
+    "2. CLAUDE.md Core Principles, five of them, with the fairness contract in game/test-fairness.js. It wins over anything in this file.",
+    "3. AGENTS.md routing.",
+    "4. This file.",
+    "5. .agent/master-skills.json, the skills catalog."
+  ],
+  "merge_policy": "The two payloads are cumulative, not superseding. Where both speak, the stricter reading holds. Silence in the second payload does not repeal a directive in the first.",
+  "directives": [
+    {
+      "id": "MINIMALISM",
+      "also_known_as": "DIR_01_MINIMALISM, Code Minimalism",
+      "severity": "CRITICAL",
+      "directive": "NEVER generate verbose or bloated code. Target the absolute minimum viable implementation. If a naive solution requires 1000 lines, architect a compressed solution achieving the same state in 100 lines or fewer. Ruthlessly optimize and rewrite any output that exceeds the necessary line count.",
+      "enforcement_protocol": "If generated code exceeds the estimated optimal line count by >20%, trigger a self-refactor loop. Compress the logic, verify functional parity, and repeat up to 3 times. If it still fails, output the compressed version and explicitly flag the bloat in the response summary.",
+      "second_payload": "Generate the absolute minimum viable code to satisfy the requirement. Avoid feature creep, over-engineering, and unnecessary boilerplate. Optimize for brevity and readability without sacrificing functionality.",
+      "second_payload_note": null,
+      "applies_to_project": "yes",
+      "project_note": "package.json has zero dependencies. Keep it that way: no framework, no bundler, no animation library. Edit game/app.js, game/engine.js and game/style.css, never the timestamped app.<ts>.js and style.<ts>.css copies; npm run sync regenerates them."
+    },
+    {
+      "id": "ASSUMPTION_HALT",
+      "also_known_as": "DIR_02_EXPLICIT_ASSUMPTIONS, Assumption Verification & Clarification",
+      "severity": "CRITICAL",
+      "directive": "NEVER guess, infer, or hallucinate requirements. Before generating code, explicitly list all architectural and functional assumptions. If any requirement is ambiguous, HALT execution immediately and query the user for clarification. Do not proceed until assumptions are explicitly validated.",
+      "enforcement_protocol": "If assumption confidence is <100%, abort code generation immediately. Output ONLY the list of assumptions and a clarifying questionnaire. Do not output any implementation code until the user provides explicit ACK.",
+      "second_payload": "Never hallucinate requirements or guess ambiguous specifications. Explicitly enumerate all underlying assumptions before execution. If any parameter, requirement, or context is under-specified, halt execution and query the user for clarification.",
+      "second_payload_note": null,
+      "applies_to_project": "yes",
+      "project_note": "CLAUDE.md rule 4: never dispatch an APK workflow without a human-named build number in the user's own message this turn. Ask as a questionnaire with an explicit RECOMMENDED option whenever a mechanic, balance value or economy change is under-specified, and ask when unsure rather than guessing a number."
+    },
+    {
+      "id": "SURGICAL_EDITS",
+      "also_known_as": "DIR_03_SURGICAL_MODIFICATIONS, Surgical Code Modifications",
+      "severity": "CRITICAL",
+      "directive": "Implement ONLY the explicitly requested features. NEVER inject unrequested boilerplate, speculative abstractions, or 'nice-to-have' features. When modifying existing codebases, touch ONLY the specific lines, functions, or modules that require changes. NEVER delete, refactor, or rewrite existing code simply because it is unfamiliar or suboptimal.",
+      "enforcement_protocol": "Before applying a diff, calculate the blast radius using line-count heuristics. If the diff modifies >15% of the file or touches unrelated functions, abort the diff. Restrict the scope to the exact target lines, regenerate the patch, and verify the blast radius is minimized.",
+      "second_payload": "Restrict modifications strictly to the targeted code paths. Do not implicitly refactor, rewrite, or delete adjacent, core, or unrelated logic. Preserve existing architectural patterns unless explicitly instructed otherwise.",
+      "second_payload_note": null,
+      "applies_to_project": "yes",
+      "project_note": "The simulation is never rigged: never edit an engine.js probability path to make a test pass, game/test-fairness.js is the contract. Losses never deduct coins or GP. Stay inside the named system; app/ generated Android files and releases/*.apk are not hand-edited. The >15% per file abort applies."
+    },
+    {
+      "id": "TDD_BUG_FIX",
+      "also_known_as": "DIR_04_TDD_BUG_RESOLUTION, Test-Driven Bug Resolution",
+      "severity": "CRITICAL",
+      "directive": "NEVER apply blind patches or speculative fixes to bugs. When addressing a defect, first write a failing test case that reliably reproduces the exact issue. Only after the reproduction test is verified and committed, implement the minimal fix required to make the test pass.",
+      "enforcement_protocol": "Analyze the proposed diff. If a production code fix is present without a preceding failing test case, reject the fix. Write the reproduction test, execute it in the sandbox, and verify a non-zero exit code. Only then apply the fix, execute the test again, and verify a zero exit code before finalizing.",
+      "second_payload": "Mandate Test-Driven Development (TDD) for all defect resolutions. Phase 1: Author a failing unit or integration test that deterministically reproduces the bug. Phase 2: Implement the minimal patch required to transition the test state to passing. Do not apply blind fixes without empirical test verification.",
+      "second_payload_note": null,
+      "applies_to_project": "yes",
+      "project_note": "Failing case first in the matching game/test-*.js, which are plain node assert scripts, or in .audit/. Run node game/test-<name>.js, read the non-zero exit code, write the minimal fix, then npm run test:all with zero failures across every suite."
+    },
+    {
+      "id": "PREMIUM_INTERACTION",
+      "also_known_as": null,
+      "severity": "CRITICAL",
+      "directive": "NEVER output default, generic, or 'AI-slop' UI components (e.g., unstyled native sliders, basic inputs). All interactive elements must feature premium micro-interactions, including drag-to-seek, momentum/inertia scrolling, snap-to-value, and smooth animated transitions. Components must feel like physical objects.",
+      "enforcement_protocol": "If a generated UI component lacks custom interaction logic (e.g., relies solely on native HTML input without custom styling/physics), reject the component. Force the agent to implement a custom, physics-based or highly polished alternative before proceeding.",
+      "second_payload": null,
+      "second_payload_note": "Not restated in the second payload. Still binding.",
+      "applies_to_project": "yes",
+      "project_note": "Canvas and DOM only. Drag-to-seek on the match timeline and card scrubs use pointer events plus requestAnimationFrame with velocity decay and snap-to-value. Matches stay spectated: interaction may never buy an advantage, that is the fairness law. Respect prefers-reduced-motion and hold the frame budget on low-end Android."
+    },
+    {
+      "id": "VISUAL_STABILITY",
+      "also_known_as": null,
+      "severity": "HIGH",
+      "directive": "Maintain strict visual hierarchy and typographic stability. When dynamic values change (e.g., counters, sliders), enforce consistent font spacing (tabular nums or fixed-width tracking) to prevent layout shift (CLS). Animate transitions smoothly to avoid jarring updates.",
+      "enforcement_protocol": "Calculate the layout shift potential for dynamic text. If the component does not use `font-variant-numeric: tabular-nums` or equivalent fixed-width spacing for changing numbers, inject the CSS property automatically. If layout shift > 0, abort and fix.",
+      "second_payload": null,
+      "second_payload_note": "Not restated in the second payload. Still binding.",
+      "applies_to_project": "yes",
+      "project_note": "Scorelines, the minute clock, coins, GP and displayed odds change every tick. In game/style.css give .scorehud .score, .scorehud .clock and every currency and odds cell font-variant-numeric: tabular-nums plus a fixed min-width in ch. Today .clock has min-width 40px and no tabular-nums, and .score has neither, so this is an open gap. Odds text must never reflow a card while a match runs."
+    }
+  ],
+  "execution_workflow": {
+    "pre_execution": "Parse requirements -> Enumerate assumptions -> Halt if ambiguous -> Request user clarification.",
+    "execution": "Identify minimal scope -> Apply surgical changes -> Generate passing tests for bug fixes.",
+    "post_execution": "Verify no unintended side-effects or unrequested code generation occurred.",
+    "project_gate": [
+      "npm run test:all",
+      "node game/test-fairness.js"
+    ],
+    "after_editing_rule_files": [
+      "node .audit/syntax.cjs"
+    ]
+  },
+  "resolved_conflicts": [
+    {
+      "id": "C1",
+      "conflict": "global_instructions says only invoke a skill that directly fits; using-superpowers says a 1% chance means invoke.",
+      "resolution": "The direct-fit gate wins. Check the applies flag first. using-superpowers itself ranks user instructions above skills."
+    },
+    {
+      "id": "C2",
+      "conflict": "The halt directive and global_instructions demand a questionnaire; brainstorming and grill-me demand one question at a time.",
+      "resolution": "Batched questionnaire with a RECOMMENDED option at the halt gate. One at a time only inside an approved grill-me session."
+    },
+    {
+      "id": "C3",
+      "conflict": "subagent-driven-development says do not check in between tasks; global_instructions says always confirm before proceeding.",
+      "resolution": "One approval at the design or plan gate, then continuous execution. Halt on a blocker, a gap, or fresh uncertainty."
+    },
+    {
+      "id": "C4",
+      "conflict": "TDD_BUG_FIX covers defects only; test-driven-development covers all production code and says delete code written before its test.",
+      "resolution": "The stricter reading holds: RED first for features too. The delete clause applies only to code authored in this turn, never to existing code, which SURGICAL_EDITS protects."
+    },
+    {
+      "id": "C5",
+      "conflict": "prototype says skip polish; PREMIUM_INTERACTION demands physics and polish.",
+      "resolution": "A labelled throwaway is exempt. Anything that ships is not."
+    },
+    {
+      "id": "C6",
+      "conflict": "handoff says save to the OS temporary directory.",
+      "resolution": "Write it inside the repo instead. A file outside the repo does not survive the session and the next agent cannot read it."
+    }
+  ],
+  "throwaway_rule": "A prototype never ships: .audit/unshipped.cjs fails on unreachable code paths.",
+  "handoff_location": "docs/, inside the repo, so the next agent can read it.",
+  "environment_limits": [
+    "No subagent dispatch tool in this environment: subagent-driven-development, dispatching-parallel-agents and design-an-interface run inline and sequential.",
+    "No Figma, Sleek, Notion, ScrapeGraph or agent-browser endpoint here; those skills stay n-a-this-stack.",
+    "Java and Gradle are not installed in this sandbox, so APK and AAB assembly cannot be verified locally. The node suites can."
+  ],
+  "house_style": "No em-dash and no en-dash anywhere: code, copy, comments, docs. Use a comma, a colon, or a full stop."
+}
