@@ -516,7 +516,9 @@ input, textarea { user-select: text; -webkit-user-select: text; font-size: 16px 
   border-radius: 10px; padding: 8px 6px; font-size: .74rem; font-weight: 600; letter-spacing: .02em; }
 .hudbtn:active { transform: translateY(1px); }
 .hudbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.hudbar .btn { flex: 0 1 auto; }
+/* A .btn is 100% wide by default, which made each of the five a full line (wave 5, point 5). Here a button is as
+   wide as its label plus a share of the room, so the five share one line; only very large system text wraps them. */
+.hudbar .btn { flex: 1 1 auto; width: auto; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
 .drawer { position: fixed; left: 0; right: 0; bottom: 0; max-height: 78vh; overflow: auto; z-index: 40;
   background: linear-gradient(180deg, #0f1c13, #0a120d); border-top: 1px solid rgba(255,215,110,.28);
   border-radius: 16px 16px 0 0; padding: 12px 14px 20px; transform: translateY(106%);

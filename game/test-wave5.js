@@ -75,6 +75,43 @@ function makePage(opts) {
   return page;
 }
 
+/* ============================== what style.css gives an element ==============================
+   A small reading of the cascade, enough for class selectors, descendants and the width media rules.
+   No browser: it answers "which value wins", which is what a layout rule that got overridden looks like. */
+const CSS = fs.readFileSync('./style.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+function cssRules(width) {
+  const rules = []; let order = 0;
+  const block = (text, on) => {
+    const re = /([^{}]+)\{((?:[^{}]|\{[^{}]*\})*)\}/g; let m;
+    while ((m = re.exec(text))) {
+      const head = m[1].trim();
+      if (head.startsWith('@media')) {
+        const max = /max-width:\s*(\d+)px/.exec(head), min = /min-width:\s*(\d+)px/.exec(head);
+        block(m[2], on && (!max || width <= +max[1]) && (!min || width >= +min[1]) && !/prefers-|orientation|hover/.test(head));
+      } else if (!head.startsWith('@') && on) {
+        const decl = {}; m[2].split(';').forEach(d => { const i = d.indexOf(':'); if (i > 0) decl[d.slice(0, i).trim()] = d.slice(i + 1).trim(); });
+        head.split(',').forEach(sel => rules.push({ sel: sel.trim(), decl, order: order++ }));
+      }
+    }
+  };
+  block(CSS, true); return rules;
+}
+// chain: the element and its ancestors, outermost first, each { tag, cls: [..] }. Returns the winning declarations.
+function styleOf(chain, width) {
+  const hit = (part, el) => { if (/[:\[#*]/.test(part)) return false; const tag = (part.match(/^[a-z][a-z0-9]*/) || [''])[0]; const cls = (part.match(/\.[\w-]+/g) || []).map(c => c.slice(1)); return (!tag || tag === el.tag) && cls.every(c => el.cls.includes(c)); };
+  const out = {}, from = {};
+  for (const r of cssRules(width || 390)) {
+    const parts = r.sel.replace(/\s*>\s*/g, ' ').split(/\s+/); let i = chain.length - 1;
+    if (!hit(parts[parts.length - 1], chain[i])) continue;
+    let ok = true; for (let k = parts.length - 2; k >= 0 && ok; k--) { i--; while (i >= 0 && !hit(parts[k], chain[i])) i--; if (i < 0) ok = false; }
+    if (!ok) continue;
+    const spec = parts.reduce((n, p2) => n + (p2.match(/\.[\w-]+/g) || []).length * 100 + (/^[a-z]/.test(p2) ? 1 : 0), 0);
+    for (const k of Object.keys(r.decl)) { const imp = /!important/.test(r.decl[k]) ? 1e6 : 0, w = imp + spec * 1e4 + r.order; if (!(k in from) || w >= from[k]) { from[k] = w; out[k] = r.decl[k].replace(/\s*!important/, ''); } }
+  }
+  return out;
+}
+const el = (tag, ...cls) => ({ tag, cls });
+
 // A stand-in for one read of the server. It counts, and it stops answering after 25 asks: a screen that asks in a
 // loop would otherwise spin for ever inside this process (in a browser it is the phone that spins).
 function reader(answer) {
@@ -227,6 +264,24 @@ function reader(answer) {
     // a save that already took free coins keeps them: nothing is taken away from a player (CLAUDE.md, losses never deduct)
     const rich = career(); rich.run('S.nl = 3260; save()'); rich.show('shopScreen');
     check('#4 coins a save already holds are left alone', rich.run('S.nl') === 3260 && rich.run('JSON.parse(localStorage.getItem(SAVE_KEY)).nl') === 3260);
+  }
+
+  /* ============================== 5. the speed buttons share one line ==============================
+     Found 9 Dec 2026: under a career match and a club match the five buttons stood one under the other, each as
+     wide as the screen, 294 px of buttons. The row may wrap (.hudbar) and a .btn is 100% wide unless told otherwise. */
+  {
+    const rowsIn = (src, re) => (src.match(re) || []);
+    const appSrc = fs.readFileSync('./app.js', 'utf8'), mlSrc = fs.readFileSync('./ml.js', 'utf8');
+    const rowClasses = [...new Set(rowsIn(appSrc + mlSrc, /<div class="speedrow[^"]*">/g).map(t => t.slice(12, -2)))];
+    check('#5 the match screens have their speed rows', rowClasses.length >= 1 && rowClasses.includes('speedrow hudbar'), rowClasses.join(' | '));
+    for (const cls of rowClasses) for (const w of [320, 360, 390, 430]) {
+      const row = el('div', ...cls.split(' ')), btn = el('button', 'btn', 'secondary');
+      const r = styleOf([row], w), b = styleOf([row, btn], w);
+      const basis = (b['flex-basis'] || (b.flex ? (b.flex.split(/\s+/)[2] || '0') : 'auto'));
+      const full = (basis === 'auto' && (b.width || 'auto') === '100%') || basis === '100%';
+      check('#5 "' + cls + '" at ' + w + ' px: the buttons are not each a full line', r.display === 'flex' && !(r['flex-wrap'] === 'wrap' && full),
+        'row: ' + r.display + ' ' + (r['flex-wrap'] || 'nowrap') + '; button: width ' + (b.width || 'auto') + ', flex ' + (b.flex || 'none'));
+    }
   }
 
   console.log('\n' + '-'.repeat(58));
