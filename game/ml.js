@@ -1264,6 +1264,15 @@ function mlPacksScreen() {
 }
 
 // ---------- table & news ----------
+// One league table for the club mode, laid out as the career's: #, club, P W D L GD Pts. It was one line per club
+// ("0 pts \u00b7 0-0") that wrapped and showed no played, won, drawn or lost (wave 5, point 9).
+// rows: E.computeTable rows; meIdx: my club's index in this league or -1; canOpen: a name opens the club's dossier.
+function mlLeagueTable(rows, meIdx, canOpen) {
+  return `<table class="league"><tr><th>#</th><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr>
+    ${rows.map((t, i) => { const mgr = canOpen && mlManagerOf(M.world.clubs[t.i]); return `<tr class="${t.i === meIdx ? "you" : ""}"><td>${i + 1}</td>
+      <td>${canOpen ? `<button class="clublink" data-dossier="${t.i}" data-host="table">${t.name}</button>` : t.name}${mgr ? ` <span class="sub">\ud83c\udfae ${mgr}</span>` : ""}</td>
+      <td>${t.P}</td><td>${t.W}</td><td>${t.D}</td><td>${t.L}</td><td>${t.GF - t.GA > 0 ? "+" : ""}${t.GF - t.GA}</td><td><b>${t.Pts}</b></td></tr>`; }).join("")}</table>`;
+}
 function mlTableScreen() {
   // competitions hub: My League | other galaxy leagues | Champions Trophy panel
   const worldView = M._worldLg != null && M.galaxy && M._worldLg !== M.leagueIdx;
@@ -1280,7 +1289,7 @@ function mlTableScreen() {
     return `<div class="screen">${mlTopbar()}
       <div class="panel"><h2>\ud83c\udf0d ${L.name} \u00b7 Season ${M.season}</h2>
         ${worldTabs}
-        ${wt.map((r, i) => `<div class="kv"><span>${i + 1}. ${r.name}</span><b>${r.Pts} pts \u00b7 ${r.GF}-${r.GA}</b></div>`).join("")}
+        ${mlLeagueTable(wt, -1, false)}
         <p class="sub" style="margin-top:6px">League champions qualify for next season's \ud83c\udf0d Champions Trophy (top-3 leagues send two).</p>
       </div>
       ${mlNav()}</div>`;
@@ -1291,11 +1300,11 @@ function mlTableScreen() {
     const meE = M.ct.groups[M.ct.myG][M.ct.myS];
     return `<div class="panel">
       <h2>\ud83c\udf0d Champions Trophy \u00b7 Group ${"ABCD"[M.ct.myG]}</h2>
-      ${M.ct.stage === "group" ? gt.map((r, i) => {
+      ${M.ct.stage === "group" ? `<table class="league"><tr><th>#</th><th>Club</th><th>P</th><th>GD</th><th>Pts</th></tr>` + gt.map((r, i) => {
           const e2 = M.ct.groups[M.ct.myG][r.s]; const c = E.ctClub(M.galaxy, e2);
           const isMe = e2.league === meE.league && e2.club === meE.club;
-          return `<div class="kv" ${isMe ? 'style="color:var(--gold)"' : ""}><span>${i + 1}. ${c.name}${isMe ? " (YOU)" : ""}</span><b>${r.Pts} pts \u00b7 GD ${r.GD > 0 ? "+" : ""}${r.GD}</b></div>`;
-        }).join("") + `<p class="sub" style="margin-top:6px">Top two advance \u00b7 group matches ${M.ct.gPlayed}/6 played \u00b7 CT nights follow league MDs ${ML_CT_NIGHTS.join(", ")}.</p>`
+          return `<tr class="${isMe ? "you" : ""}"><td>${i + 1}</td><td>${c.name}</td><td>${r.P}</td><td>${r.GD > 0 ? "+" : ""}${r.GD}</td><td><b>${r.Pts}</b></td></tr>`;
+        }).join("") + `</table><p class="sub" style="margin-top:6px">Top two advance \u00b7 group matches ${M.ct.gPlayed}/6 played \u00b7 CT nights follow league MDs ${ML_CT_NIGHTS.join(", ")}.</p>`
       : M.ct.done ? `<p class="sub">${M.ct.champion ? E.ctClub(M.galaxy, M.ct.champion).name + " won the trophy." : "Tournament complete."}</p>`
       : `<p class="sub">Knockout stage \u00b7 ${E.CT_ROUNDS[M.ct.koRound]} ${M.ct.alive ? "\u2014 you're still in it!" : "\u2014 you're out."}</p>`}
     </div>`;
@@ -1303,10 +1312,8 @@ function mlTableScreen() {
   return `<div class="screen">${mlTopbar()}
     <div class="panel"><h2>${M.tier === 0 ? (E.REGION_LEAGUES[M.region] || "National League") : "Continental Super League"}</h2>
     ${worldTabs}
-    ${table.map((t, i) => `<div class="kv" ${t.i === M.clubIdx ? 'style="color:var(--gold)"' : ""}>
-      <span>${i + 1}. ${M.world.clubs[t.i].name}${t.i === M.clubIdx ? " (YOU)" : ""}${mlManagerOf(M.world.clubs[t.i]) ? ` <span class="sub">\ud83c\udfae ${mlManagerOf(M.world.clubs[t.i])}</span>` : ""}</span>
-      <button class="btn secondary" data-dossier="${t.i}" data-host="table" style="padding:5px 10px;font-size:.68rem">\ud83d\udccb INFO</button>
-      <b>${t.Pts} pts \u00b7 ${t.GF}-${t.GA}</b></div>`).join("")}</div>
+    ${mlLeagueTable(table, M.clubIdx, true)}
+    <p class="sub" style="margin-top:6px">Tap a club for its information.</p></div>
     ${ctPanel}
     ${mlNav()}
     ${mlDossierHTML()}</div>`;

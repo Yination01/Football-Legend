@@ -117,6 +117,9 @@ function divAt(html, i) { let depth = 0; const re = /<(\/?)div\b[^>]*>/g; re.las
 function divsOf(html, cls) { const out = []; const re = new RegExp('<div class="(?:[^"]*\\s)?' + cls + '(?:\\s[^"]*)?"[^>]*>', 'g'); let m; while ((m = re.exec(html))) out.push(divAt(html, m.index)); return out; }
 const words = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
+// the tables of a screen: each one a list of rows, each row a list of cell texts (rows[0] is the header)
+function tablesOf(html) { return (html.match(/<table\b[\s\S]*?<\/table>/g) || []).map(t => (t.match(/<tr\b[\s\S]*?<\/tr>/g) || []).map(r => Object.assign((r.match(/<t[hd]\b[\s\S]*?<\/t[hd]>/g) || []).map(words), { html: r }))); }
+
 // A stand-in for one read of the server. It counts, and it stops answering after 25 asks: a screen that asks in a
 // loop would otherwise spin for ever inside this process (in a browser it is the phone that spins).
 function reader(answer) {
@@ -368,6 +371,52 @@ function reader(answer) {
     // a top bar without coins keeps its name on one line (Rankings, Ghost PvP, Settings and the rest)
     p.show('leaderboardScreen'); const plain = divsOf(p.html(), 'topbar')[0] || '';
     check('#8 a top bar without coins keeps its one-line name', !/class="wallet"/.test(plain) && styleOf([el('div', 'topbar'), el('div', ...((/<div class="(logo[^"]*)">/.exec(plain) || [])[1] || 'logo').split(' ')), el('span', 'brand1')], 390).display !== 'block');
+  }
+
+  /* ============================== 9. the club's league table is a table ==============================
+     Found 9 Dec 2026: each club was one line of name, an INFO button and "0 pts · 0-0", which wrapped; played, won,
+     drawn and lost were not shown at all. The career table next door had them. */
+  {
+    const p = makePage(); p.run('ML.enter()'); p.tick(); if (p.has('#mlgo')) { p.press('#mlgo'); p.press('[data-wleg]', 3); }
+    // a made-up run for my club with six numbers that all differ: played 6, won 3, drawn 2, lost 1, +4, 11 points
+    p.run('M.results = []; const me = M.clubIdx, o = [0,1,2,3,4,5,6].filter(i => i !== me); [[2,0],[1,0],[3,1],[1,1],[2,2],[0,1]].forEach((sc, k) => M.results.push({ home: me, away: o[k], gH: sc[0], gA: sc[1] }))');
+    const me = p.run('(() => { const t = E.computeTable(M.world.clubs, M.results).find(r => r.i === M.clubIdx); return { name: M.world.clubs[M.clubIdx].name, nums: [t.P, t.W, t.D, t.L, t.GF - t.GA, t.Pts], n: M.world.clubs.length }; })()');
+    check('#9 the stand-in season gives my club six different numbers', new Set(me.nums).size === 6, me.nums.join(' '));
+    p.show('mlTableScreen');
+    const tb = tablesOf(p.html())[0] || [];
+    check('#9 the league is drawn as a table: one header and one row for each club', tb.length === me.n + 1, tb.length + ' rows for ' + me.n + ' clubs');
+    const mine = tb.find(r => r.some(c => c.includes(me.name))) || [];
+    const nameAt = mine.findIndex(c => c.includes(me.name)); // the numbers of a row stand after the name (the rank stands before it)
+    const cellOf = n => mine.findIndex((c, i) => i > nameAt && +c.replace(/^\+/, '') === n && /^[+-]?\d+$/.test(c));
+    const at = me.nums.map(cellOf);
+    check('#9 played, won, drawn, lost, goal difference and points each have a cell of their own', at.every(i => i >= 0) && new Set(at).size === 6, 'my row: ' + mine.join(' | '));
+    check('#9 they stand in the order of a league table and the points come last', at.every((i, k) => k === 0 || i > at[k - 1]), at.join(','));
+    check('#9 every column has a heading', tb.length > 0 && tb[0].length === mine.length && at.every(i => i >= 0 && tb[0][i].length > 0), (tb[0] || []).join(' | '));
+    check('#9 the numbers are the engine\'s for every club', p.run('E.computeTable(M.world.clubs, M.results).map(r => [M.world.clubs[r.i].name, r.P, r.W, r.D, r.L, r.GF - r.GA, r.Pts])').every((r, k) => { const row = tb[k + 1] || []; const nums = row.filter(c => /^[+-]?\d+$/.test(c)).map(c => +c.replace(/^\+/, '')); return row.some(c => c.includes(r[0])) && JSON.stringify(nums.slice(-6)) === JSON.stringify(r.slice(1)); }));
+    check('#9 my club\'s row is marked', /class="[^"]*\byou\b/.test(mine.html || '') && tb.filter(r => /class="[^"]*\byou\b/.test(r.html)).length === 1);
+    check('#9 no cell packs two facts together', !tb.some(r => r.some(c => /\d\s*(pts|\u00b7)|\d-\d/.test(c))), (tb.find(r => r.some(c => /\d\s*(pts|\u00b7)|\d-\d/.test(c))) || []).join(' | '));
+    const openers = p.all('[data-dossier]').length;
+    check('#9 every club still opens its information from the table', openers === me.n, openers + ' of ' + me.n);
+    // the third and the sixth row: each opens the sheet of the club named on it, and closing it comes back to the table
+    for (const k of [2, 5]) {
+      const want = (tb[k + 1] || []).find((c, i) => i === 1) || '';
+      p.show('mlTableScreen'); p.press('[data-dossier]', k); p.tick();
+      const sheet = divsOf(p.html(), 'pausemodal')[0] || '';
+      check('#9 row ' + (k + 1) + ' opens the information of the club named on it', p.has('#mldossier') && want.length > 3 && words(divsOf(sheet, 'decision-head')[0] || '').includes(want.replace(/\s*\ud83c\udfae.*$/, '').trim()), 'row: ' + want + '; sheet: ' + words(divsOf(sheet, 'decision-head')[0] || '(none)'));
+      p.press('#mldossierx'); p.tick();
+      check('#9 closing it from row ' + (k + 1) + ' comes back to the table', !p.has('#mldossier') && tablesOf(p.html()).length >= 1 && p.all('[data-dossier]').length === me.n);
+    }
+    // the other leagues of the world, same screen
+    p.run('M._dossier = null; M._worldLg = (M.leagueIdx + 1) % M.galaxy.leagues.length'); p.show('mlTableScreen');
+    const wt = tablesOf(p.html())[0] || [];
+    check('#9 another league is drawn the same way', wt.length === p.run('M.galaxy.leagues[M._worldLg].clubs.length') + 1 && wt.length > 1 && wt[1].filter(c => /^[+-]?\d+$/.test(c)).length >= 6, wt.length + ' rows; first: ' + (wt[1] || []).join(' | '));
+    // the Champions Trophy group of the club
+    p.run('M._worldLg = null; const meE = { league: M.leagueIdx, club: M.clubIdx }, cl = []; outer: for (let L = 0; L < 6; L++) for (let c = 0; c < 3; c++) { cl.push({ league: L, club: c }); if (cl.length >= 16) break outer; } cl[0] = meE; M.ct = E.ctMake(cl, meE, M.seed + ":ct:w5")');
+    p.show('mlTableScreen');
+    const all = tablesOf(p.html()), ct = all[1] || [];
+    check('#9 the Champions Trophy group is a table too: a header and four clubs, points last', all.length === 2 && ct.length === 5 && ct.slice(1).every(r => /^\d+$/.test(r[r.length - 1])) && !ct.some(r => r.some(c => /pts|GD\s/.test(c))), ct.map(r => r.join(' | ')).join(' // '));
+    const tbl = styleOf([el('table', 'league')], 390);
+    check('#9 the digits of a table are of one width', /tabular-nums/.test(tbl['font-variant-numeric'] || ''));
   }
 
   console.log('\n' + '-'.repeat(58));
