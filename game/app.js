@@ -612,18 +612,18 @@ function calendarScreen() {
         const myG = home ? r.gH : r.gA, opG = home ? r.gA : r.gH;
         const col = myG > opG ? "var(--green)" : myG === opG ? "var(--gold)" : "var(--red)";
         right = `<b style="color:${col}">${r.gH} - ${r.gA}</b>`;
-      } else right = md === S.matchday ? `<b style="color:var(--green)">\u25b6 NEXT</b>` : `<span class="sub">${home ? "\ud83c\udfdf HOME" : "\u2708\ufe0f AWAY"}</span>`;
+      } else right = md === S.matchday ? `<b style="color:var(--green)">\u25b6 NEXT</b>` : `<span class="sub kvend">${home ? "\ud83c\udfdf HOME" : "\u2708\ufe0f AWAY"}</span>`;
       rows += `<div class="kv"><span><b>MD ${md + 1}</b> ${home ? "vs" : "@"} ${opp.name}</span>${right}</div>`;
     }
     for (let cr = 0; cr < 3; cr++) if (md + 1 === CUP_AFTER_MD[cr]) {
       let right, oppNm = "";
       if (S.cup.round > cr) right = `<b style="color:var(--green)">${cr === 2 ? "\ud83c\udfc6 WON" : "\u2713 THROUGH"}</b>`;
-      else if (!S.cup.alive) right = `<span class="sub">\u2014 eliminated</span>`;
+      else if (!S.cup.alive) right = `<span class="sub kvend">\u2014 eliminated</span>`;
       else {
         oppNm = " vs " + S.world.clubs[cupOpponent(cr)].name;
-        right = S.cup.round === cr && S.matchday >= CUP_AFTER_MD[cr] ? `<b style="color:var(--gold)">\u25b6 NEXT</b>` : `<span class="sub">upcoming</span>`;
+        right = S.cup.round === cr && S.matchday >= CUP_AFTER_MD[cr] ? `<b style="color:var(--gold)">\u25b6 NEXT</b>` : `<span class="sub kvend">upcoming</span>`;
       }
-      rows += `<div class="kv" style="background:rgba(232,193,90,.07);border-radius:6px"><span>\ud83c\udfc6 <b>National Cup \u00b7 ${CUP_ROUNDS[cr]}</b>${oppNm}</span>${right}</div>`;
+      rows += `<div class="kv cuprow"><span>\ud83c\udfc6 <b>National Cup \u00b7 ${CUP_ROUNDS[cr]}</b>${oppNm}</span>${right}</div>`;
     }
   }
   return `<div class="screen">

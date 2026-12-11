@@ -653,6 +653,28 @@ function reader(answer) {
     check('#19 also with the 500, 2000 and 3000 matches other screens count', [500, 2000, 3000].every(n => pairs.slice(0, 10).every(([h, a]) => { const q = E.winProbs(h, a, n); return q.home + q.draw + q.away === 100; })));
   }
 
+  /* ============================== 20. the cup rows of the calendar keep to their box ==============================
+     Found 9 Dec 2026: in the season calendar the word at the end of a cup row ("upcoming") ran 11 to 20 px past
+     the tinted box of the row, to the border of the panel: a long "National Cup - Quarter-Final vs <club>" took
+     the room and the status, free to shrink to nothing, was pushed out. The text also touched the tint's edge. */
+  {
+    const p = makePage(); p.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); save()'); p.show('calendarScreen');
+    const rows = divsOf(p.html(), 'kv'), cup = rows.filter(r => /National Cup/.test(r)), league = rows.filter(r => !/National Cup/.test(r));
+    check('#20 the calendar lists the league matchdays and three cup rounds', cup.length === 3 && league.length >= 18, cup.length + ' cup rows, ' + league.length + ' league rows');
+    // the last thing in a row is its status (a score, NEXT, HOME, AWAY, upcoming): it must keep its width
+    const endOf = r => { const tags = r.replace(/^<div[^>]*>/, '').match(/<(span|b)\b[^>]*>(?:(?!<\/?(?:span|b)\b)[\s\S])*<\/\1>\s*<\/div>$/); return tags ? tags[0] : ''; };
+    const keeps = r => { const e = endOf(r), tag = (/^<(span|b)/.exec(e) || [])[1], cls = ((/^<\w+ class="([^"]*)"/.exec(e) || [])[1] || '').split(/\s+/).filter(Boolean);
+      const rowCls = ((/^<div class="([^"]*)"/.exec(r) || [])[1] || 'kv').split(/\s+/), st = styleOf([el('div', ...rowCls), el(tag || 'span', ...cls)], 390);
+      const shrink = st['flex-shrink'] || (st.flex || '').split(/\s+/)[1] || '1'; return e !== '' && (shrink === '0' || (st['min-width'] || 'auto') !== '0'); };
+    check('#20 the status at the end of every cup row cannot be squeezed out of the row', cup.length > 0 && cup.every(keeps), endOf(cup.find(r => !keeps(r)) || ''));
+    check('#20 nor at the end of a league row', league.length > 0 && league.every(keeps), endOf(league.find(r => !keeps(r)) || ''));
+    const pad = r => { const rowCls = ((/^<div class="([^"]*)"/.exec(r) || [])[1] || 'kv').split(/\s+/), st = styleOf([el('div', 'panel'), el('div', ...rowCls)], 390), inl = (/^<div[^>]*style="([^"]*)"/.exec(r) || [])[1] || '';
+      const side = v => { const q = (v || '').trim().split(/\s+/).map(parseFloat); return q.length === 1 ? q[0] : q[1]; };
+      const tinted = /background/.test(inl) || !!(st.background && !/none|transparent/.test(st.background));
+      return { tinted, room: Math.max(side(st.padding) || 0, parseFloat(st['padding-left'] || 0), side((/padding:\s*([^;]+)/.exec(inl) || [])[1]) || 0) }; };
+    check('#20 a cup row is tinted and its words stand clear of the edge of the tint', cup.every(r => pad(r).tinted && pad(r).room >= 6), JSON.stringify(cup.map(pad)[0]));
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }

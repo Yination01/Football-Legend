@@ -169,6 +169,11 @@ textarea::placeholder { color: var(--muted); }
 .kv > span:first-child { flex: 1 1 auto; }
 .kv > b { flex: 0 1 auto; text-align: right; }
 .kv b { font-weight: 700; }
+/* The status at the end of a row keeps its width. A span there was free to shrink to nothing, so a long label
+   pushed "upcoming" 11 to 20 px out of a calendar row (wave 5, point 20). */
+.kv > .kvend { flex: 0 0 auto; }
+/* A cup round in the calendar: a tinted band a little wider than the words, which stay in line with the rows around it */
+.kv.cuprow { background: rgba(232,193,90,.07); border-radius: 6px; margin: 0 -8px; padding: 7px 8px; }
 /* action rows (market/card draws/welcome gift): button fixed, text gets the room */
 .kv .btn { flex: 0 0 auto; width: auto; min-width: 88px; margin: 0; padding: 9px 12px; font-size: .78rem; }
 
