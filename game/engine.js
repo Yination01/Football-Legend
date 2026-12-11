@@ -1116,7 +1116,13 @@ function winProbs(home, away, n) {
     const r = simulateMatch(home, away, { seed: 777000 + i * 13, fast: true });
     if (r.gH > r.gA) w++; else if (r.gH === r.gA) d++; else l++;
   }
-  return { home: Math.round((w / n) * 100), draw: Math.round((d / n) * 100), away: Math.round((l / n) * 100) };
+  // Whole percentages that add up to 100. Each share is rounded down and the one or two points left over go to
+  // the largest remainders. Rounding the three one by one showed 99 or 101 for one fixture in four (wave 5,
+  // point 19). The count itself is untouched: no share moves a full point from it, and their order is kept.
+  const cnt = [w, d, l], out = cnt.map(c => Math.floor(c * 100 / n)), rem = cnt.map(c => (c * 100) % n);
+  const order = [0, 1, 2].sort((a, b) => rem[b] - rem[a] || cnt[b] - cnt[a] || a - b);
+  for (let k = 0, left = 100 - out[0] - out[1] - out[2]; k < left; k++) out[order[k]]++;
+  return { home: out[0], draw: out[1], away: out[2] };
 }
 
 // ---------- Fixtures ----------

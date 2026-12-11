@@ -624,6 +624,35 @@ function reader(answer) {
     check('#18 the momentum bar of a match is still red and green', mom.length === 1 && /--red/.test(track(mom[0])) && /--green/.test(styleOf([el('div', 'mombar'), el('div', 'momfill')], 390).background || ''), mom[0] ? track(mom[0]) : 'no momentum bar');
   }
 
+  /* ============================== 19. the three odds of a match add up to 100 ==============================
+     Found 9 Dec 2026: a preview showed 71 / 15 / 13. Each of the three shares was rounded on its own, so about
+     one fixture in four showed odds that added up to 99 or 101. The shares must stay what the engine counted:
+     whole numbers, never more than a point from the count, in the same order, and 100 together. */
+  {
+    const E = require('./engine.js');
+    const world = E.makeWorld(0, 'wave5-odds', 'southeuro'), pairs = [];
+    for (let i = 0; i < world.clubs.length; i++) for (let j = 0; j < world.clubs.length; j++) if (i !== j) pairs.push([world.clubs[i], world.clubs[j]]);
+    const bad = { sum: [], far: [], order: [], whole: [] };
+    // 600 matches is what a preview counts. 200 makes every odd count an exact half, the case where two shares
+    // rounded the same way would push the third a whole point off.
+    for (const N of [600, 200]) for (const [h, a] of pairs) {
+      const shown = E.winProbs(h, a, N); let w = 0, d = 0, l = 0;
+      for (let i = 0; i < N; i++) { const r = E.simulateMatch(h, a, { seed: 777000 + i * 13, fast: true }); if (r.gH > r.gA) w++; else if (r.gH === r.gA) d++; else l++; } // the engine's own count
+      const exact = [w, d, l].map(c => c * 100 / N), got = [shown.home, shown.draw, shown.away], tag = h.short + ' v ' + a.short + ' (' + N + ') ' + got.join('/');
+      if (got[0] + got[1] + got[2] !== 100) bad.sum.push(tag);
+      if (got.some(v => !Number.isInteger(v) || v < 0)) bad.whole.push(tag);
+      if (got.some((v, k) => Math.abs(v - exact[k]) >= 1)) bad.far.push(tag + ' counted ' + exact.map(x => x.toFixed(1)).join('/'));
+      for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) if (exact[x] > exact[y] && got[x] < got[y]) bad.order.push(tag);
+    }
+    check('#19 the three odds add up to 100 for every one of ' + pairs.length + ' fixtures, counted two ways', pairs.length >= 90 && bad.sum.length === 0, bad.sum.length + ' do not: ' + bad.sum.slice(0, 4).join(', '));
+    check('#19 each is a whole number', bad.whole.length === 0, bad.whole.slice(0, 3).join(', '));
+    check('#19 none is a point or more away from what the engine counted', bad.far.length === 0, bad.far.length + ': ' + bad.far.slice(0, 3).join(', '));
+    check('#19 the likelier result never shows the smaller number', bad.order.length === 0, bad.order.slice(0, 3).join(', '));
+    const again = pairs.slice(0, 12).every(([h, a]) => JSON.stringify(E.winProbs(h, a, 600)) === JSON.stringify(E.winProbs(h, a, 600)));
+    check('#19 the same fixture always shows the same odds', again);
+    check('#19 also with the 500, 2000 and 3000 matches other screens count', [500, 2000, 3000].every(n => pairs.slice(0, 10).every(([h, a]) => { const q = E.winProbs(h, a, n); return q.home + q.draw + q.away === 100; })));
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }
