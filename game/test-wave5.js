@@ -597,6 +597,33 @@ function reader(answer) {
     check('#17 Skills still shows the weekly XP and the three things it is made of, as the engine works them out', new Set(f.slice(1)).size === 3 && skills.includes(f[0] + ' XP') && f.slice(1).every(pct => skills.includes(pct + '%')), 'engine: ' + f.join(', '));
   }
 
+  /* ============================== 18. a bar of progress is not the red and green momentum bar ==============
+     Found 9 Dec 2026: under "Phase progress 0/10 played" the AI Divisions drew the match momentum bar, whose
+     track is red: at nothing played the whole bar was red. Its fill was the larger of wins/7 and losses/7, so it
+     also grew green as matches were lost. The two training bars (career plan, club player) were red at zero too. */
+  {
+    const barsOf = h => (h.match(/<div class="mombar[^"]*"[^>]*><div class="momfill"[^>]*>/g) || []).map(t => ({ cls: (/class="(mombar[^"]*)"/.exec(t) || [])[1].split(/\s+/), width: +((/width:\s*([\d.]+)%/.exec(t) || [])[1]) }));
+    const track = b => styleOf([el('div', 'panel'), el('div', ...b.cls)], 390).background || '';
+    const p = makePage(); p.run('ML.enter()'); p.tick(); if (p.has('#mlgo')) { p.press('#mlgo'); p.press('[data-wleg]', 3); }
+    let bars = barsOf(p.show('mlDivHome'));
+    check('#18 the AI Divisions show one bar under their phase progress', bars.length === 1 && p.run('M.div.ph.p') === 0, bars.length + ' bars');
+    check('#18 with nothing played that bar is empty and its track is not red', bars.length === 1 && bars[0].width === 0 && track(bars[0]) !== '' && !/--red/.test(track(bars[0])), bars[0] ? 'width ' + bars[0].width + '%, track ' + track(bars[0]) : '');
+    // four played of ten, all lost: the bar says four tenths, not "four sevenths of the way down"
+    p.run('M.div.ph.p = 4; M.div.ph.w = 0; M.div.ph.d = 0; M.div.ph.l = 4'); bars = barsOf(p.show('mlDivHome'));
+    check('#18 the bar fills with the matches played of the phase', bars.length === 1 && bars[0].width === Math.round(100 * 4 / p.run('E.ECON.DIV.MATCHES')), bars[0] ? bars[0].width + '%' : '');
+    p.run('M.div.ph.p = 10; M.div.ph.w = 3; M.div.ph.d = 4; M.div.ph.l = 3'); bars = barsOf(p.show('mlDivHome'));
+    check('#18 and is full when the phase is played out', bars.length === 1 && bars[0].width === 100, bars[0] ? bars[0].width + '%' : '');
+    // the two training bars
+    p.run('render(() => mlTrainScreen(M.squad.find(x => x.ovr < x.pot).id))'); p.tick(); bars = barsOf(p.html());
+    check('#18 a club player\'s training bar has a track that is not red', bars.length === 1 && !/--red/.test(track(bars[0])) && track(bars[0]) !== '', bars[0] ? track(bars[0]) : 'no bar');
+    const q = makePage(); q.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); S.skillPlan = { skill: Object.keys(E.SKILLS || { Finesse: 1 })[0], xp: 0 }; save()'); bars = barsOf(q.show('skillsScreen'));
+    check('#18 the career\'s training plan bar has a track that is not red', bars.length === 1 && bars[0].width === 0 && !/--red/.test(track(bars[0])) && track(bars[0]) !== '', bars[0] ? track(bars[0]) : 'no bar');
+    // the momentum bar of a match keeps its meaning: them in red, us in green
+    q.run('S.skillPlan = null; save()'); q.show('previewScreen'); q.run('render(() => matchScreen(myNextFixture(), { home: 40, draw: 30, away: 30 }))'); q.tick();
+    const mom = barsOf(q.html());
+    check('#18 the momentum bar of a match is still red and green', mom.length === 1 && /--red/.test(track(mom[0])) && /--green/.test(styleOf([el('div', 'mombar'), el('div', 'momfill')], 390).background || ''), mom[0] ? track(mom[0]) : 'no momentum bar');
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }

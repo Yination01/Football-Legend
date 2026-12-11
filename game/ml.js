@@ -853,7 +853,7 @@ function mlTrainScreen(pid) {
       <h2>💪 Training: ${p.name}</h2>
       <div class="kv"><span>${mlRpos(p)} · age ${p.age}${p.card ? " · " + p.card : ""}</span><b>OVR ${p.ovr}${p.pot > p.ovr ? " / " + p.pot + " potential" : " (MAX)"}</b></div>
       ${maxed ? '<p class="sub">At full potential — trainers would be wasted.</p>' : `
-      <div class="mombar" style="margin:8px 0"><div class="momfill" style="width:${pct}%"></div></div>
+      <div class="mombar progress" style="margin:8px 0"><div class="momfill" style="width:${pct}%"></div></div>
       <p class="sub center">${p.exp || 0} / ${need} EXP to OVR ${p.ovr + 1}</p>
       <div class="optrow" style="margin:8px 0;gap:8px">
         <button class="btn secondary" id="trauto" ${maxed ? "disabled" : ""} style="flex:1">⚡ AUTO-TRAIN (+1 OVR)</button>
@@ -2273,7 +2273,7 @@ function mlDivHome() {
       <h2>\ud83c\udfae AI DIVISIONS <span class="badge gold">DIVISION ${d}</span></h2>
       <p class="sub">A side ladder: <b>${rules.MATCHES} matches per phase</b>, AI squads get stronger every division. Win <b>${rules.PROMOTE_WINS}</b> and you go up; lose <b>${rules.RELEGATE_LOSSES}</b> and you drop. True odds on every match \u2014 same engine as the league.</p>
       <div class="kv"><span>Phase progress</span><b>${ph.p}/${rules.MATCHES} played \u00b7 ${ph.w}W ${ph.d}D ${ph.l}L</b></div>
-      <div class="mombar" style="margin:4px 0 8px"><div class="momfill" style="width:${Math.round(100 * Math.max(ph.w / rules.PROMOTE_WINS, ph.l / rules.RELEGATE_LOSSES))}%"></div></div>
+      <div class="mombar progress" style="margin:4px 0 8px"><div class="momfill" style="width:${Math.round(100 * ph.p / rules.MATCHES)}%"></div></div>
       <div class="kv"><span>Ladder position</span><b>D${d} of D${rules.TOP} \u00b7 lifetime best D${M.div.best}</b></div>
       <div class="kv"><span>Next AI squad (D${d})</span><b>${opp} strength <span class="sub">(${fx.tag}${fx.home ? " \u00b7 away for you" : " \u00b7 at home for you"})</span></b></div>
       <div class="kv"><span>Your XI (${M.div.useMine && (M.squad || []).length >= 11 ? "ML squad" : "loaned XI"})</span><b>${mine}</b></div>

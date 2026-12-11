@@ -575,7 +575,7 @@ function skillsScreen() {
       const pct = Math.min(100, Math.round(100 * done / need));
       const left = E.TRAIN.weeksRemaining(S.skillPlan.skill, done, ctx);
       return `<div class="panel"><h2>\ud83d\udcc5 Training: ${S.skillPlan.skill}</h2>
-        <div class="mombar" style="margin:6px 0"><div class="momfill" style="width:${pct}%"></div></div>
+        <div class="mombar progress" style="margin:6px 0"><div class="momfill" style="width:${pct}%"></div></div>
         <div class="kv"><span>Plan progress</span><b>${done} / ${need} XP (${pct}%)</b></div>
         <div class="kv"><span>Weeks remaining</span><b>${S.injury > 0 ? "\u23f8 paused \u2014 injured (" + S.injury + " match" + (S.injury > 1 ? "es" : "") + ")" : left + " week" + (left === 1 ? "" : "s")}</b></div>
         <div class="kv"><span>XP per week</span><b>${Math.round(E.TRAIN.weeklyXP(balTrainCtx(90)))} at full minutes \u00b7 ${Math.round(E.TRAIN.weeklyXP(balTrainCtx(0)))} training-only</b></div>
