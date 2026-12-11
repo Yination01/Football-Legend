@@ -531,6 +531,11 @@ input, textarea { user-select: text; -webkit-user-select: text; font-size: 16px 
   border-radius: 10px; padding: 8px 6px; font-size: .74rem; font-weight: 600; letter-spacing: .02em; }
 .hudbtn:active { transform: translateY(1px); }
 .hudbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+/* The welcome sheet of the first start. It covers the menu fully (it lay on it at 94 percent and the menu's words
+   showed through its own). On a screen shorter than the sheet it scrolls: the box is centred with margin auto,
+   which keeps the top and LET'S GO within reach where align-items: center would cut both (wave 5, point 12). */
+.introsheet { position: fixed; inset: 0; z-index: 99; background: var(--bg); overflow-y: auto; display: flex; padding: 20px; }
+.introbox { max-width: 420px; margin: auto; }
 /* A .btn is 100% wide by default, which made each of the five a full line (wave 5, point 5). Here a button is as
    wide as its label plus a share of the room, so the five share one line; only very large system text wraps them. */
 .hudbar .btn { flex: 1 1 auto; width: auto; padding-left: 4px; padding-right: 4px; white-space: nowrap; }

@@ -445,6 +445,29 @@ function reader(answer) {
     check('#10 a match that is running has no menu to walk out through', menu() === 0, menu() + ' entries');
   }
 
+  /* ============================== 12. the welcome sheet covers the menu ==============================
+     Found 9 Dec 2026: on the first start the welcome sheet lay on the menu at 94 percent, so the menu's words
+     showed through the sheet's own. It was centred in a box that could not scroll: on a screen shorter than the
+     sheet, its top and LET'S GO would both be cut off and out of reach. */
+  {
+    const p = makePage({ storage: { flSettings: '{}' } }); p.show('menuScreen');
+    const tag = (p.html().match(/<div id="introov"[^>]*>/) || [''])[0];
+    const cls = ((/class="([^"]*)"/.exec(tag) || [])[1] || '').split(/\s+/).filter(Boolean), inline = (/style="([^"]*)"/.exec(tag) || [])[1] || '';
+    check('#12 a first start shows the welcome sheet with its button', p.has('#introov') && p.has('#introgo'));
+    const st = styleOf([el('div', ...cls)], 390);
+    const bg = (/background(?:-color)?:\s*([^;]+)/.exec(inline) || [])[1] || st.background || st['background-color'] || '';
+    const alpha = /rgba\([^)]*,\s*([\d.]+)\s*\)/.exec(bg);
+    check('#12 the sheet covers what is behind it: its background lets nothing through', bg !== '' && !/transparent/.test(bg) && !(alpha && +alpha[1] < 1), 'background: ' + (bg || 'none'));
+    const flow = (/overflow(?:-y)?:\s*([^;]+)/.exec(inline) || [])[1] || st['overflow-y'] || st.overflow || 'visible';
+    const centre = (/align-items:\s*([^;]+)/.exec(inline) || [])[1] || st['align-items'] || '';
+    check('#12 on a screen shorter than the sheet it scrolls, top and button within reach', /auto|scroll/.test(flow) && centre.trim() !== 'center', 'overflow ' + flow + ', align-items ' + (centre || 'normal'));
+    check('#12 it lies over the whole screen, above the menu', /fixed/.test(inline + ';position:' + (st.position || '')) && +(st['z-index'] || (/z-index:\s*(\d+)/.exec(inline) || [])[1] || 0) >= 50);
+    p.press('#introgo');
+    check('#12 LET\'S GO takes the sheet away', !p.has('#introov') && p.has('#gobal'));
+    p.show('menuScreen');
+    check('#12 and it does not come back', !p.has('#introov') && JSON.parse(p.store.flSettings || '{}').seenIntro === true);
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }

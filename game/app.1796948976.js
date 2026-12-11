@@ -4175,8 +4175,8 @@ function menuScreen() {
     if (!getSet().seenIntro) {
       const ov = document.createElement("div");
       ov.id = "introov";
-      ov.style.cssText = "position:fixed;inset:0;background:rgba(6,10,8,.94);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px";
-      ov.innerHTML = `<div style="max-width:420px">
+      ov.className = "introsheet"; // style.css: covers the menu fully and scrolls on a short screen
+      ov.innerHTML = `<div class="introbox">
         <h1 style="margin:0 0 4px">⚽ Welcome, gaffer.</h1>
         <p class="sub" style="margin:0 0 14px">60 seconds, three things to know:</p>
         <div class="panel" style="margin:8px 0"><b>⭐ Become a Legend</b><p class="sub" style="margin:4px 0 0">Create ONE player, live their whole career. During matches YOU make the big calls — shoot, pass, hold — with honest odds shown for every choice.</p></div>
