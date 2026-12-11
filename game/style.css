@@ -123,6 +123,9 @@ h2 { font-size: 1.1rem; margin-bottom: 10px; }
   min-width: 0; /* let 3-up option grids shrink/wrap instead of overflowing the panel */
 }
 .opt .sub { font-size: .72rem; }
+/* A one-line option: its words in the middle of its box, at the size of every other option. In the club's
+   half-time window they were 11 px words at the top of 44 px boxes (wave 5, point 14). */
+.opt.line { display: flex; align-items: center; justify-content: center; }
 .opt.sel { background: var(--green); color: #05130a; border-color: var(--green); }
 input[type=text] {
   width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line);

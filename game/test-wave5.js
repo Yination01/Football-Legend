@@ -26,6 +26,13 @@ function makePage(opts) {
   const body = el({ appendChild(c) { if (c && c.className === 'toast') toasts.push(c.textContent); else if (c) { onBody.push(c); made = {}; } return c; } });
   const whole = () => html + onBody.map(c => '<div id="' + c.id + '" class="' + c.className + '" style="' + (c.style.cssText || '') + '">' + c.innerHTML + '</div>').join('');
   const attrs = tag => { const d = {}; tag.replace(/\sdata-([a-z0-9-]+)="([^"]*)"/g, (m, k, v) => { d[k.replace(/-(.)/g, (x, c) => c.toUpperCase())] = v; }); return d; };
+  // where the inside of the element with this id starts and ends in the text of #app
+  const inside = id => {
+    const m = new RegExp('<([a-z0-9]+)\\b[^>]*\\sid="' + id + '"[^>]*>').exec(html); if (!m) return null;
+    const re = new RegExp('<(/?)' + m[1] + '\\b[^>]*>', 'g'); re.lastIndex = m.index; let depth = 0, t;
+    while ((t = re.exec(html))) { depth += t[1] ? -1 : 1; if (!depth) return [m.index + m[0].length, t.index]; }
+    return null;
+  };
   const find = sel => {
     if (sel === '#app') return [app];
     if (made[sel]) return made[sel];
@@ -36,7 +43,13 @@ function makePage(opts) {
     else return (made[sel] = []);
     return (made[sel] = (whole().match(re) || []).map(tag => {
       const own = onBody.find(c => c.id && tag.includes(' id="' + c.id + '"') && tag.startsWith('<div id="' + c.id + '"'));
-      return own || el({ dataset: attrs(tag), disabled: /\sdisabled(\s|>|=)/.test(tag), tag });
+      if (own) return own;
+      const e = el({ dataset: attrs(tag), disabled: /\sdisabled(\s|>|=)/.test(tag), tag });
+      // A screen that draws a window into a box (el.innerHTML = ...) changes the page's text at that box.
+      // Elements found by id are kept (they carry the handlers a screen wired); lists by class or data are read anew.
+      if (sel[0] === '#') Object.defineProperty(e, 'innerHTML', { get: () => { const r = inside(sel.slice(1)); return r ? html.slice(r[0], r[1]) : ''; },
+        set: v => { const r = inside(sel.slice(1)); if (r) { html = html.slice(0, r[0]) + String(v) + html.slice(r[1]); for (const k of Object.keys(made)) if (k[0] !== '#') delete made[k]; } } });
+      return e;
     }));
   };
   const ctx = { console, Promise, Date, Math, JSON, AbortController,
@@ -494,6 +507,33 @@ function reader(answer) {
       check('#13 ' + scr + ': the way back lines up with the panels (no side margin on a full-width button)', tag !== '' && !/margin/.test((/style="([^"]*)"/.exec(tag) || [])[1] || ''), tag);
       check('#13 ' + scr + ': and it still leads to the main menu', fresh.press('#' + id) && fresh.has('#gobal'));
     }
+  }
+
+  /* ============================== 14. the club's half-time window: words in the middle, readable ==============
+     Found 9 Dec 2026: in the window that opens at half time, at 65 minutes and on PAUSE, the mentality choices and
+     the "OFF: ..." rows were 11 px words sitting at the top of 44 px boxes (11 px above them, 20 px below). */
+  {
+    const p = makePage(); p.run('ML.enter()'); p.tick(); if (p.has('#mlgo')) { p.press('#mlgo'); p.press('[data-wleg]', 3); }
+    p.press('[data-mlnav]', 2); p.press('#mlkick');
+    check('#14 a running club match can be paused', p.has('#mlpaus') && !p.has('[data-wment]'));
+    p.press('#mlpaus');
+    const optsOf = () => (p.html().match(/<div class="opt[^>]*>/g) || []).filter(t => /data-(wment|tired|fresh)=/.test(t));
+    let opts = optsOf();
+    check('#14 PAUSE opens the window: three mentalities and the tired players to take off', opts.filter(t => /data-wment/.test(t)).length === 3 && opts.filter(t => /data-tired/.test(t)).length >= 3 && p.has('#mlresume'), opts.length + ' options');
+    const readable = list => list.every(t => { const cls = (/class="([^"]*)"/.exec(t) || [])[1].split(/\s+/).filter(c => c !== 'sel'); const st = styleOf([el('div', 'decisionbox'), el('div', ...cls)], 390);
+      const size = (/font-size:\s*([\d.]+)rem/.exec((/style="([^"]*)"/.exec(t) || [])[1] || '') || [])[1] || parseFloat(st['font-size'] || 1);
+      return st.display === 'flex' && st['align-items'] === 'center' && st['justify-content'] === 'center' && +size >= 0.8; });
+    check('#14 every choice in the window has its words in the middle of its box, at 12.8 px or more', opts.length > 0 && readable(opts), opts[0] || '');
+    // take off an outfield player (a goalkeeper may only be replaced by a goalkeeper)
+    const outfield = (p.html().match(/<div class="opt[^>]*data-tired[^>]*>[^<]*/g) || []).findIndex(t => !/>OFF: GK /.test(t));
+    p.press('[data-tired]', outfield);
+    opts = optsOf().filter(t => /data-fresh/.test(t));
+    check('#14 choosing a tired player lists the bench the same way', opts.length >= 1 && readable(opts), opts.length + ' on the bench; ' + (opts[0] || ''));
+    const xiBefore = p.run('JSON.stringify(M.xi)');
+    p.press('[data-fresh]', (p.html().match(/<div class="opt[^>]*data-fresh[^>]*>[^<]*/g) || []).findIndex(t => !/>ON: GK /.test(t)));
+    check('#14 a substitution made in the window is made', p.run('JSON.stringify(M.xi)') !== xiBefore && p.has('[data-wment]'));
+    p.press('#mlresume');
+    check('#14 RESUME closes the window and the match goes on', p.has('#mlscore'));
   }
 
   console.log('\n' + '-'.repeat(58));

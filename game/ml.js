@@ -1755,9 +1755,9 @@ function mlMatchScreen(fx, displayedProbs) {
       decEl.innerHTML = `<div class="scenline">${kind === "ht" ? "\ud83d\udde3 HALF-TIME TEAM TALK" : "\ud83d\udccb TACTICAL WINDOW \u2014 " + match.state.min + "'"} \u00b7 ${match.state.gH}-${match.state.gA}</div>
         <p class="sub" style="margin:4px 0">Mentality (honest str mods):</p>
         <div class="optrow">${Object.entries(ML_MENT).map(([id, m]) =>
-          `<div class="opt ${ment === id ? "sel" : ""}" data-wment="${id}" style="flex:1 1 45%;font-size:.7rem">${m.label}</div>`).join("")}</div>
+          `<div class="opt line ${ment === id ? "sel" : ""}" data-wment="${id}" style="flex:1 1 45%">${m.label}</div>`).join("")}</div>
         <p class="sub" style="margin:6px 0 2px">Subs left: <b>${subsLeft}</b> \u00b7 tap tired \u2192 pick fresh:</p>
-        <div id="mlsubui">${tired.map(t => `<div class="opt" data-tired="${t.p.id}" style="font-size:.68rem;margin:2px 0">OFF: ${mlRpos(t.p)} ${t.p.name} \u00b7 fit ${Math.max(0, Math.round(t.cur))}%</div>`).join("")}</div>
+        <div id="mlsubui">${tired.map(t => `<div class="opt line" data-tired="${t.p.id}" style="margin:4px 0">OFF: ${mlRpos(t.p)} ${t.p.name} \u00b7 fit ${Math.max(0, Math.round(t.cur))}%</div>`).join("")}</div>
         <button class="btn" id="mlresume">RESUME \u25b6</button>`;
       document.querySelectorAll("[data-wment]").forEach(o => o.onclick = () => {
         ment = o.dataset.wment;
@@ -1769,7 +1769,7 @@ function mlMatchScreen(fx, displayedProbs) {
         if (subsLeft <= 0) { toast("No subs left"); return; }
         const offId = +o.dataset.tired;
         const ui = $("#mlsubui");
-        ui.innerHTML = bench.map(b2 => `<div class="opt" data-fresh="${b2.id}" data-off="${offId}" style="font-size:.68rem;margin:2px 0">ON: ${mlRpos(b2)} ${b2.name} \u00b7 OVR ${b2.ovr} \u00b7 fit ${Math.round(b2.fit)}%</div>`).join("") || '<p class="sub">Bench empty.</p>';
+        ui.innerHTML = bench.map(b2 => `<div class="opt line" data-fresh="${b2.id}" data-off="${offId}" style="margin:4px 0">ON: ${mlRpos(b2)} ${b2.name} \u00b7 OVR ${b2.ovr} \u00b7 fit ${Math.round(b2.fit)}%</div>`).join("") || '<p class="sub">Bench empty.</p>';
         document.querySelectorAll("[data-fresh]").forEach(f => f.onclick = () => {
           const onP = M.squad.find(p => p.id === +f.dataset.fresh);
           const offP = M.squad.find(p => p.id === +f.dataset.off);
