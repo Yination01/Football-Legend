@@ -16,7 +16,7 @@ function makePage(opts) {
   const store = Object.assign({ flSettings: JSON.stringify({ seenIntro: true }) }, opts.storage);
   let html = '', timers = [], made = {}, toasts = [], onBody = [];
   const el = (extra) => { const e = Object.assign({ style: {}, dataset: {}, children: [], innerHTML: '', textContent: '', value: '', className: '', id: '',
-    classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, appendChild: c => c,
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, appendChild: c => c, prepend() {}, append() {}, insertBefore: c => c, insertAdjacentHTML() {},
     removeChild() {}, remove() { onBody = onBody.filter(x => x !== e); made = {}; }, setAttribute() {}, getAttribute: () => null, addEventListener() {}, removeEventListener() {},
     querySelector: () => null, querySelectorAll: () => [], focus() {}, click() {}, scrollIntoView() {}, play: () => Promise.resolve(), pause() {},
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844 }),
@@ -417,6 +417,32 @@ function reader(answer) {
     check('#9 the Champions Trophy group is a table too: a header and four clubs, points last', all.length === 2 && ct.length === 5 && ct.slice(1).every(r => /^\d+$/.test(r[r.length - 1])) && !ct.some(r => r.some(c => /pts|GD\s/.test(c))), ct.map(r => r.join(' | ')).join(' // '));
     const tbl = styleOf([el('table', 'league')], 390);
     check('#9 the digits of a table are of one width', /tabular-nums/.test(tbl['font-variant-numeric'] || ''));
+  }
+
+  /* ============================== 10. the club's match preview has a way back ==============================
+     Found 9 Dec 2026: "Matchday" in the club menu opened the preview, and the preview had no menu and no back
+     button: the only ways out were the phone's back key, or going through Tactics first. */
+  {
+    const p = makePage(); p.run('ML.enter()'); p.tick(); if (p.has('#mlgo')) { p.press('#mlgo'); p.press('[data-wleg]', 3); }
+    const menu = () => p.all('[data-mlnav]').length;
+    check('#10 the club home has its menu of five', p.has('#mlplay') && menu() === 5, menu() + ' entries');
+    p.press('[data-mlnav]', 2); // Matchday
+    check('#10 Matchday opens the match preview', p.has('#mlkick'));
+    check('#10 the match preview keeps the club menu', menu() === 5, menu() + ' entries');
+    p.press('[data-mlnav]', 0);
+    check('#10 from the preview the menu leads back to the club home', p.has('#mlplay') && !p.has('#mlkick'));
+    p.press('[data-mlnav]', 2); p.press('[data-mlnav]', 1);
+    check('#10 and to the squad', !p.has('#mlkick') && p.has('[data-sqrow]') && menu() === 5);
+    p.press('[data-mlnav]', 2); p.press('[data-mlnav]', 3);
+    check('#10 and to the tactics', !p.has('#mlkick') && p.has('[data-form]') && menu() === 5);
+    p.press('[data-mlnav]', 2); p.press('[data-mlnav]', 4);
+    check('#10 and to the market', !p.has('#mlkick') && p.has('[data-buy]') && menu() === 5);
+    // nothing was started or spent by looking and leaving
+    const before = p.run('JSON.stringify([M.matchday, M.budget, M.lc, M.results.length])');
+    p.press('[data-mlnav]', 2); p.press('[data-mlnav]', 0); p.press('[data-mlnav]', 2);
+    check('#10 looking at the preview and leaving plays nothing and costs nothing', p.run('JSON.stringify([M.matchday, M.budget, M.lc, M.results.length])') === before);
+    check('#10 kick off is still there and starts the match', p.press('#mlkick') && p.has('#mlscore') && !p.has('#mlkick'));
+    check('#10 a match that is running has no menu to walk out through', menu() === 0, menu() + ' entries');
   }
 
   console.log('\n' + '-'.repeat(58));

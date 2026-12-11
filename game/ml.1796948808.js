@@ -1565,6 +1565,7 @@ function mlPreview() {
       <button class="btn secondary" id="mltweak">\ud83d\udccb ADJUST TACTICS / XI</button>
       <button class="btn" id="mlkick">KICK OFF \u26bd</button>
     </div>
+    ${mlNav()}
   </div>`;
 }
 
