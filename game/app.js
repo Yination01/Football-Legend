@@ -4840,8 +4840,6 @@ function settingsScreen() {
         <span class="sub" style="font-size:.72rem">Refresh</span>
       </button>
     </div>
-    <div class="panel"><h2>\u2699\ufe0f Settings</h2>
-      </div>
     <div class="panel"><h2>\ud83d\udc64 Account</h2>
       <div class="kv" id="pidrow" style="cursor:pointer"><span>Player ID</span><b>${flPlayerId()}</b></div>
       ${window.Cloud && Cloud.enabled() ? (Cloud.signedIn()
@@ -4880,11 +4878,11 @@ function settingsScreen() {
       <textarea id="bakin" style="width:100%;height:64px" placeholder="paste backup code"></textarea>
       <button class="btn secondary" id="rsbak">\ud83d\udce5 RESTORE</button>
     </div>
-    <div class="panel"><h2>\u26a0\ufe0f Danger zone</h2>
+    ${localStorage.getItem(SAVE_KEY) || localStorage.getItem("footballLegendML_v1") ? `<div class="panel"><h2>\u26a0\ufe0f Danger zone</h2>
       ${localStorage.getItem(SAVE_KEY) ? '<button class="btn secondary" id="rstbal">Delete BaL career</button>' : ""}
       ${localStorage.getItem("footballLegendML_v1") ? '<button class="btn secondary" id="rstml">Delete ML club (dynasty & trophies lost!)</button>' : ""}
-    </div>
-    <button class="btn" id="setback" style="margin:0 14px 14px">\u2b05 MAIN MENU</button>
+    </div>` : ""}
+    <button class="btn" id="setback">\u2b05 MAIN MENU</button>
   </div>`;
 }
 
@@ -4899,6 +4897,6 @@ function howScreen() {
     ${sec("\ud83c\udfdf\ufe0f Master League", "You are the manager. Set formation, mentality & playing style (all modifiers shown, applied literally; styles duel \u2014 counter theirs for +1.0 str, scout opponents to reveal it). Pick your XI, then make calls at half-time and the 65' window \u2014 subs and mentality shifts wire straight into the live engine. Between fixtures, take on \ud83c\udfae Event Matches vs AI-controlled rival manager teams (extra GP & trainers, \u221215 XI fitness) \u2014 some league clubs are run by AI manager accounts too (\ud83c\udfae tag in the table). Gate receipts always cover your wage bill: results decide profit, never losses. Build the squad via the market, card draws and \ud83d\udcaa trainer cards; surplus players \u267b convert into trainers. One club, one save, forever \u2014 bad seasons bring board pressure and budget cuts, never a reset.")}
     ${sec("\ud83d\udcb0 Economy", "BaL: GP (earned everywhere) + rare Legend Coins (upgrades, cosmetics). ML: one GP budget \u2014 transfers, wages, draws, trainers all pull from it. Nothing is pay-to-win because there is nothing to pay \u2014 it's your game.")}
     ${sec("\ud83d\udcbe Your saves", "Careers live in this device's browser storage. <b>Make a backup code in Settings</b> \u2014 clearing browser data deletes careers permanently.")}
-    <button class="btn" id="howback" style="margin:0 14px 14px">\u2b05 MAIN MENU</button>
+    <button class="btn" id="howback">\u2b05 MAIN MENU</button>
   </div>`;
 }

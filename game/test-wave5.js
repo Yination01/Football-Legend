@@ -468,6 +468,34 @@ function reader(answer) {
     check('#12 and it does not come back', !p.has('#introov') && JSON.parse(p.store.flSettings || '{}').seenIntro === true);
   }
 
+  /* ============================== 13. Settings: styled fields, no empty panel, a centred back button ==============
+     Found 9 Dec 2026: the two boxes for the backup code were the browser's own white boxes in a dark game; without
+     a save the "Danger zone" was a heading over nothing; MAIN MENU on Settings and on How it works stood 14 px to
+     the right and ran to the edge of the screen (a full-width button with a side margin). */
+  {
+    const fresh = makePage(); fresh.show('settingsScreen');
+    const boxes = fresh.html().match(/<textarea\b[^>]*>/g) || [];
+    check('#13 Settings has its two boxes for the backup code', boxes.length === 2);
+    const ta = styleOf([el('div', 'panel'), el('textarea')], 390);
+    const dark = v => /var\(--(bg|bg2|panel|panel2)\)/.test(v || '') || /^#[0-3][0-9a-f]{2,5}$/i.test((v || '').trim());
+    check('#13 a code box is drawn in the game\'s colours, not the browser\'s white box', dark(ta.background || ta['background-color']) && /var\(--text\)/.test(ta.color || '') && /var\(--line\)/.test(ta.border || '') && parseFloat(ta['border-radius'] || 0) >= 6,
+      'background ' + (ta.background || 'none') + ', colour ' + (ta.color || 'none') + ', border ' + (ta.border || 'none') + ', radius ' + (ta['border-radius'] || 'none'));
+    check('#13 and nothing written on the box itself undoes that', !boxes.some(t => /background|color|border/.test((/style="([^"]*)"/.exec(t) || [])[1] || '')));
+    const emptyPanels = h => divsOf(h, 'panel').filter(pn => words(pn.replace(/<h2[\s\S]*?<\/h2>/, '')) === '').map(pn => words(pn));
+    check('#13 without a save no panel of Settings is a heading over nothing', emptyPanels(fresh.html()).length === 0, emptyPanels(fresh.html()).join(' | '));
+    const saved = makePage(); saved.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); save()'); saved.show('settingsScreen');
+    check('#13 with a career saved, deleting it is still offered', saved.has('#rstbal') && emptyPanels(saved.html()).length === 0);
+    check('#13 and the delete control appears only when there is something to delete', !fresh.has('#rstbal') && !fresh.has('#rstml') && !saved.has('#rstml'));
+    const clubOnly = makePage(); clubOnly.run('ML.enter()'); clubOnly.tick(); if (clubOnly.has('#mlgo')) { clubOnly.press('#mlgo'); clubOnly.press('[data-wleg]', 3); } clubOnly.show('settingsScreen');
+    check('#13 with only a club saved, only the club can be deleted', clubOnly.has('#rstml') && !clubOnly.has('#rstbal') && emptyPanels(clubOnly.html()).length === 0);
+    for (const [scr, id] of [['settingsScreen', 'setback'], ['howScreen', 'howback']]) {
+      fresh.show(scr);
+      const tag = (fresh.html().match(new RegExp('<button\\b[^>]*\\sid="' + id + '"[^>]*>')) || [''])[0];
+      check('#13 ' + scr + ': the way back lines up with the panels (no side margin on a full-width button)', tag !== '' && !/margin/.test((/style="([^"]*)"/.exec(tag) || [])[1] || ''), tag);
+      check('#13 ' + scr + ': and it still leads to the main menu', fresh.press('#' + id) && fresh.has('#gobal'));
+    }
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }
