@@ -898,8 +898,10 @@ function pushNews(txt, tag) {
   S.news.unshift({ s: S.season, md: S.matchday, txt, tag: tag || "" });
   S.news = S.news.slice(0, 14);
 }
-function rivalName(clubIdx, slot) {
-  return E.genPlayerName(E.mulberry32(E.hashSeed(S.seed + ":t" + S.tier + ":c" + clubIdx + ":f" + slot)));
+function rivalName(clubIdx, slot) { // the named rivals of one club never share a full name (wave 5, point 11)
+  const names = [];
+  for (let f = 0; f <= slot; f++) names.push(E.genPlayerName(E.mulberry32(E.hashSeed(S.seed + ":t" + S.tier + ":c" + clubIdx + ":f" + f)), undefined, names));
+  return names[slot];
 }
 var FL_NEWS_FILTER = "all";
 function flNewsCategory(txt) {

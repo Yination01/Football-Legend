@@ -119,12 +119,18 @@ function mlMode(on) { localStorage.setItem("flMode", on ? "ml" : "bal"); }
 
 // ---------- players ----------
 const ML_BUCKET_POS = { GK: ["GK"], DF: ["CB", "CB", "LB", "RB"], MF: ["DMF", "CMF", "CMF", "AMF"], FW: ["CF", "SS", "LWF", "RWF"] };
-function mlGenPlayer(rng, region, bucket, ovr) {
+// The full names a newcomer may not take: those of the squad. A market player who has signed is drawn again
+// every time the market is shown: he is in the squad under the same id and does not clash with himself.
+function mlSquadNames(id) { return (M && M.squad ? M.squad : []).filter(q => q.id !== id).map(q => q.name); }
+// taken (wave 5, point 11): names this player may not take. Not given: the names of the squad (a pack, the academy,
+// a gift). A list: exactly these (a batch that is not the squad). A function of his id: for a batch drawn next to the squad.
+function mlGenPlayer(rng, region, bucket, ovr, taken) {
   const age = 18 + Math.floor(rng() * 17);
   const pot = Math.min(99, Math.max(ovr + 3, ovr + (age < 23 ? 8 + Math.floor(rng() * 8) : age < 28 ? 4 + Math.floor(rng() * 5) : 3)));
   const opts = ML_BUCKET_POS[bucket];
   const rpos = opts[Math.floor(rng() * opts.length)];
-  return { id: Math.floor(rng() * 1e9), name: E.genPlayerName(rng, region), pos: bucket, rpos, age, ovr, pot,
+  const id = Math.floor(rng() * 1e9);
+  return { id, name: E.genPlayerName(rng, region, typeof taken === "function" ? taken(id) : taken || mlSquadNames(id)), pos: bucket, rpos, age, ovr, pot,
            fit: 100, value: mlValue(ovr, age), wage: Math.round(4 + Math.pow(Math.max(0, ovr - 50), 1.6) * 0.55), card: null };
 }
 function mlApplySpecialTier(p, cardId, rng) {
@@ -226,7 +232,7 @@ function mlValue(ovr, age) {
 }
 function mlGenSquad(rng, region, str) {
   const sq = [];
-  const mk = (bucket, n, lo, hi) => { for (let i = 0; i < n; i++) sq.push(mlGenPlayer(rng, region, bucket, Math.round(str + lo + rng() * (hi - lo)))); };
+  const mk = (bucket, n, lo, hi) => { for (let i = 0; i < n; i++) sq.push(mlGenPlayer(rng, region, bucket, Math.round(str + lo + rng() * (hi - lo)), sq.map(q => q.name))); };
   mk("GK", 2, -4, 3); mk("DF", 6, -5, 5); mk("MF", 6, -5, 5); mk("FW", 4, -5, 6);
   return sq;
 }
@@ -447,7 +453,7 @@ function mlWelcomeLegends() { // one-time free Legendary pick (new AND existing 
   const rng = E.mulberry32(E.hashSeed(M.seed + ":welcome"));
   const out = [];
   for (const bucket of ["GK", "DF", "MF", "FW"]) {
-    const p = mlGenPlayer(rng, M.region, bucket, 82 + Math.floor(rng() * 5));
+    const p = mlGenPlayer(rng, M.region, bucket, 82 + Math.floor(rng() * 5), id => mlSquadNames(id).concat(out.map(q => q.name)));
     p.cardId = "legendary"; p.card = ML_CARDS.legendary.label; mlGiveSkills(p, rng);
     p.age = 24 + Math.floor(rng() * 5); p.value = mlValue(p.ovr, p.age) * 1.3;
     out.push(p);
@@ -949,7 +955,7 @@ function mlMarketPool() {
   const pool = [];
   for (let i = 0; i < 6; i++) {
     const bucket = ["GK", "DF", "DF", "MF", "MF", "FW"][i];
-    const p = mlGenPlayer(rng, M.region, bucket, 66 + Math.floor(rng() * 12));
+    const p = mlGenPlayer(rng, M.region, bucket, 66 + Math.floor(rng() * 12), id => mlSquadNames(id).concat(pool.map(q => q.name)));
     if (rng() < 0.35) { // special cards appear in the market too — LC-priced
       const roll = rng();
       const cardId = roll < 0.08 ? "legendary" : roll < 0.38 ? "bigtime" : roll < 0.72 ? "showtime" : "trending";
@@ -2228,8 +2234,9 @@ function mlDivLoanXI() { // a loaned XI so the ladder is playable with an empty 
   if (M.div.loan && M.div.loan.length === 11) return M.div.loan;
   const rng = E.mulberry32(E.hashSeed(M.seed + ":divloan"));
   const slots = ["GK", "DF", "DF", "DF", "DF", "MF", "MF", "MF", "FW", "FW", "FW"]; // mlGenPlayer takes buckets
+  const got = []; // the loaned eleven is a team of its own: no twin inside it
   M.div.loan = slots.map((pos, i) => {
-    const p = mlGenPlayer(rng, M.region, pos, E.ECON.DIV.LOAN_STR + Math.floor(rng() * 6) - 2);
+    const p = mlGenPlayer(rng, M.region, pos, E.ECON.DIV.LOAN_STR + Math.floor(rng() * 6) - 2, got); got.push(p.name);
     p.id = 900000 + i; p.name = "Loan " + p.name.split(" ")[0] + " " + p.name.split(" ")[1];
     return p;
   });

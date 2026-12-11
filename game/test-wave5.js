@@ -675,6 +675,62 @@ function reader(answer) {
     check('#20 a cup row is tinted and its words stand clear of the edge of the tint', cup.every(r => pad(r).tinted && pad(r).room >= 6), JSON.stringify(cup.map(pad)[0]));
   }
 
+  /* ============================== 11. no two players of one club with the same full name ==============================
+     Found 9 Dec 2026: a region has 16 first names and 16 surnames and every player was drawn freely, so 48 percent
+     of new 19-player squads held two players with the same full name. The owner (9 Dec): no twin names in a club;
+     siblings, a shared surname, stay allowed. A twin gets the next free name of his region WITHOUT another draw,
+     so everything generated after him (ids, ratings, the players that follow) is what it was. */
+  {
+    const E = require('./engine.js');
+    const regions = Object.keys(E.REGIONS), twinsIn = names => names.length - new Set(names).size;
+    // the engine: a name that is taken is never handed out while the region has a free one
+    const r0 = E.REGIONS[regions[0]], all = []; for (const f of r0.first) for (const l of r0.last) all.push(f + ' ' + l);
+    const natural = E.genPlayerName(E.mulberry32(42), regions[0]);
+    check('#11 with no name taken the draw is the plain one', E.genPlayerName(E.mulberry32(42), regions[0], []) === natural && all.includes(natural));
+    const alt = E.genPlayerName(E.mulberry32(42), regions[0], [natural]);
+    check('#11 a taken name is not handed out again', alt !== natural && all.includes(alt), natural + ' then ' + alt);
+    const oneFree = all.filter(n => n !== all[77]);
+    check('#11 the last free name of a region is found', [1, 2, 3, 4, 5, 6, 7, 8].every(seed => E.genPlayerName(E.mulberry32(seed), regions[0], oneFree) === all[77]));
+    check('#11 when every name of a region is taken the draw still answers', all.includes(E.genPlayerName(E.mulberry32(42), regions[0], all)));
+    const after = taken => { const rng = E.mulberry32(42); E.genPlayerName(rng, regions[0], taken); return rng(); };
+    check('#11 finding another name draws nothing more from the dice', after([natural]) === after([]) && after(oneFree) === after([]));
+    // the club mode
+    const p = makePage(); p.run('ML.enter()'); p.tick(); if (p.has('#mlgo')) { p.press('#mlgo'); p.press('[data-wleg]', 3); }
+    const squads = p.run('(() => { const out = []; for (const region of Object.keys(E.REGIONS)) for (let i = 0; i < 150; i++) out.push(mlGenSquad(E.mulberry32(E.hashSeed(region + ":w5:" + i)), region, 62).map(q => q.name)); return out; })()');
+    const withTwins = squads.filter(n => twinsIn(n) > 0).length, withSiblings = squads.filter(n => { const sur = n.map(x => x.split(' ').slice(1).join(' ')); return sur.length > new Set(sur).size; }).length;
+    check('#11 none of 1,200 new squads (150 for each of 8 regions) holds two players with the same full name', squads.length === 1200 && squads.every(n => n.length === 18) && withTwins === 0, withTwins + ' squads with twins');
+    check('#11 two players of a squad may still share a surname', withSiblings > 600, withSiblings + ' squads with a shared surname');
+    // nothing else about a squad changes: same players in the same order, only a twin's name differs
+    const cmp = p.run('(() => { let same = 0, renamed = 0, other = 0; for (let i = 0; i < 150; i++) { const region = Object.keys(E.REGIONS)[i % 8], seed = E.hashSeed(region + ":w5:" + i); const now = mlGenSquad(E.mulberry32(seed), region, 62); const rng = E.mulberry32(seed), old = []; const mk = (b, n, lo, hi) => { for (let k = 0; k < n; k++) old.push(mlGenPlayer(rng, region, b, Math.round(62 + lo + rng() * (hi - lo)), [])); }; mk("GK", 2, -4, 3); mk("DF", 6, -5, 5); mk("MF", 6, -5, 5); mk("FW", 4, -5, 6); now.forEach((q, k) => { const o = old[k]; if (q.id !== o.id || q.ovr !== o.ovr || q.age !== o.age || q.rpos !== o.rpos || q.pot !== o.pot) other++; else if (q.name !== o.name) renamed++; else same++; }); } return [same, renamed, other]; })()');
+    check('#11 a squad is the same squad as before, but for the names of twins', cmp[2] === 0 && cmp[1] > 20 && cmp[0] > 2400, cmp[0] + ' unchanged, ' + cmp[1] + ' renamed, ' + cmp[2] + ' otherwise different');
+    // a newcomer (pack, youth, gift) does not take the name of a player of the squad
+    const fresh = p.run('(() => { const nat = mlGenPlayer(E.mulberry32(5), M.region, "MF", 70, []); const keep = M.squad[0].name; M.squad[0].name = nat.name; const got = mlGenPlayer(E.mulberry32(5), M.region, "MF", 70); M.squad[0].name = keep; return [nat.name, got.name, nat.id === got.id && nat.ovr === got.ovr && nat.age === got.age]; })()');
+    check('#11 a newcomer does not take the name of a player of the squad, and is otherwise the same player', fresh[0] !== fresh[1] && fresh[2] === true, fresh.join(' / '));
+    // a market player who has signed is drawn again whenever the market is shown: he must not clash with himself
+    const self = p.run('(() => { const nat = mlGenPlayer(E.mulberry32(5), M.region, "MF", 70, []); M.squad.push({ id: nat.id, name: nat.name }); const again = mlGenPlayer(E.mulberry32(5), M.region, "MF", 70); M.squad.pop(); return [nat.name, again.name]; })()');
+    check('#11 a player who is in the squad already keeps his name when he is drawn again', self[0] === self[1], self.join(' / '));
+    // the order of the dice is the one of the game before this change (read from main, 11 Dec 2026): a seed gives
+    // the same players, so an update does not reshuffle this week's market or a welcome's four legends
+    const seq = p.run('(() => { const rng = E.mulberry32(5); return [mlGenPlayer(rng, "britain", "MF", 70, []), mlGenPlayer(rng, "asia", "FW", 81, []), mlGenPlayer(rng, "africa", "GK", 64, [])].map(q => [q.id, q.rpos, q.age, q.pot]); })()');
+    check('#11 a seed gives the players it gave before (ids, positions, ages)', JSON.stringify(seq) === JSON.stringify([[219763010, 'AMF', 29, 73], [458104212, 'LWF', 28, 84], [660560053, 'GK', 31, 67]]), JSON.stringify(seq));
+    // the market: this week's six do not carry a name of the squad, nor the same name twice
+    const mkt = p.run('(() => { const before = mlMarketPool().map(q => [q.id, q.name, q.ovr]); const keep = M.squad.map(q => q.name); before.forEach((b, k) => { M.squad[k].name = b[1]; }); const after = mlMarketPool().map(q => [q.id, q.name, q.ovr]); const squad = M.squad.map(q => q.name); M.squad.forEach((q, k) => { q.name = keep[k]; }); return { before, after, squad }; })()');
+    check('#11 no player on the market carries the name of a player of the squad', mkt.before.length >= 5 && mkt.after.length === mkt.before.length && mkt.after.every(a => !mkt.squad.includes(a[1])), mkt.after.map(a => a[1]).join(', '));
+    check('#11 and the market is the same six players (ids and ratings) whatever their names', JSON.stringify(mkt.after.map(a => [a[0], a[2]])) === JSON.stringify(mkt.before.map(a => [a[0], a[2]])) && new Set(mkt.after.map(a => a[1])).size === mkt.after.length);
+    const bought = p.run('(() => { const pool = mlMarketPool(), b = pool[0]; M.squad.push(Object.assign({}, b)); const rest = mlMarketPool().map(q => [q.id, q.name]); M.squad.pop(); return [pool.slice(1).map(q => [q.id, q.name]), rest]; })()');
+    check('#11 buying one player leaves the others on the market as they were', JSON.stringify(bought[0]) === JSON.stringify(bought[1]));
+    const markets = p.run('(() => { const keep = M.seed; let twins = 0; for (let i = 0; i < 300; i++) { M.seed = "w5m" + i; const n = mlMarketPool().map(q => q.name); if (n.length > new Set(n).size) twins++; } M.seed = keep; return twins; })()');
+    check('#11 none of 300 markets offers the same name twice', markets === 0, markets + ' markets');
+    // the four legends of the welcome, the loaned eleven of the AI Divisions
+    const groups = p.run('(() => { const keepSeed = M.seed, keepLoan = M.div && M.div.loan; let legends = 0, loans = 0, clash = 0; for (let i = 0; i < 300; i++) { M.seed = "w5g" + i; const l = mlWelcomeLegends().map(q => q.name); if (l.length > new Set(l).size) legends++; if (l.some(n => M.squad.some(q => q.name === n))) clash++; mlDivEnsure(); M.div.loan = null; const x = mlDivLoanXI().map(q => q.name); if (x.length !== 11 || x.length > new Set(x).size) loans++; } M.seed = keepSeed; M.div.loan = keepLoan || null; return [legends, clash, loans]; })()');
+    check('#11 none of 300 welcomes offers the same legend name twice or a name of the squad', groups[0] === 0 && groups[1] === 0, groups[0] + ' with twins, ' + groups[1] + ' with a name of the squad');
+    check('#11 none of 300 loaned elevens holds a twin', groups[2] === 0, groups[2] + ' elevens');
+    // the career: the three named rivals of a club
+    const q = makePage(); q.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); save()');
+    const riv = q.run('(() => { let found = 0, bad = 0; for (let i = 0; i < 40000 && found < 3; i++) { S.seed = "w5r" + i; const nat = [0, 1, 2].map(s => E.genPlayerName(E.mulberry32(E.hashSeed(S.seed + ":t" + S.tier + ":c7:f" + s)))); if (new Set(nat).size < 3) { found++; const got = [0, 1, 2].map(s => rivalName(7, s)); if (new Set(got).size < 3) bad++; } } return [found, bad]; })()');
+    check('#11 the three named rivals of a club never share a full name', riv[0] >= 1 && riv[1] === 0, riv[0] + ' clubs where the plain draw gives a twin, ' + riv[1] + ' still with one');
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }

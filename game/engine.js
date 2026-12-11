@@ -51,9 +51,20 @@ const REGIONS = {
     first: ["Takumi","Kaoru","Ritsu","Daichi","Sora","Minjae","Jisung","Hyeon","Woo-jin","Akram","Sardar","Mehdi","Arif","Rizky","Zhen","Wei"],
     last: ["Tanaka","Morita","Hayashi","Nakamura","Fujimoto","Kang","Baek","Seo","Hwang","Azizi","Rahimi","Farhan","Wirawan","Zhang","Liu","Nakajima"] }
 };
-function genPlayerName(rng, region) {
+// taken (optional): full names a club already holds. No two players of one club share a full name; a surname may
+// be shared (wave 5, point 11: with 16 x 16 names and free draws, 46% of new squads held a twin). A name that is
+// taken is replaced by the next free one of the region, in an order fixed by that name and WITHOUT another draw
+// from rng, so everything generated after this player (ids, ratings, the players that follow) stays as it was.
+function genPlayerName(rng, region, taken) {
   const r = REGIONS[region] || REGIONS[pick(rng, Object.keys(REGIONS))];
-  return pick(rng, r.first) + " " + pick(rng, r.last);
+  const name = pick(rng, r.first) + " " + pick(rng, r.last);
+  if (!taken || taken.indexOf(name) < 0) return name;
+  const nf = r.first.length, all = nf * r.last.length, start = hashSeed(name) % all;
+  for (let k = 1; k <= all; k++) {
+    const i = (start + k) % all, alt = r.first[i % nf] + " " + r.last[Math.floor(i / nf)];
+    if (taken.indexOf(alt) < 0) return alt;
+  }
+  return name; // the club holds every name of the region
 }
 
 // ---------- Region leagues & club generation ----------
