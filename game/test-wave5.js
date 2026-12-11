@@ -334,11 +334,40 @@ function reader(answer) {
     const outside = h => words(divsOf(h, 'rewardrow').reduce((t, r) => t.replace(r, ''), h));
     const plus2 = t => (t.match(/\+\s?2\b/g) || []).length; // the 2 skill points of the level
     check('#7 a level up is told on the result screen, outside the row of numbers, with what it brought', plus2(outside(up.html)) === plus2(outside(plain.html)) + 1, plus2(outside(plain.html)) + ' and ' + plus2(outside(up.html)) + ' mentions of +2');
+    check('#7 without a level up the screen does not claim one', divsOf(up.html, 'cardevent').length === divsOf(plain.html, 'cardevent').length + 1, divsOf(plain.html, 'cardevent').length + ' and ' + divsOf(up.html, 'cardevent').length + ' highlighted lines');
     for (const w of [360, 390]) {
       const col = styleOf([el('div', 'rewardrow'), el('div')], w);
       const basis = col['flex-basis'] || (col.flex ? (col.flex.split(/\s+/)[2] || '0') : 'auto');
       check('#7 at ' + w + ' px the columns are equal shares and a label may wrap inside its own', parseFloat(basis) === 0 && col['min-width'] === '0', 'flex ' + (col.flex || 'none') + ', min-width ' + (col['min-width'] || 'auto'));
     }
+  }
+
+  /* ============================== 8. the coins never sit on the name of the game ==============================
+     Found 9 Dec 2026: at the top of every career and club screen the two coin chips slid over "FOOTBALL LEGEND":
+     by 16 px on a new career at 390 px, by 47 px at 12,530 GP, and on 360, 412 and 430 px screens once the
+     numbers grew. The name could not shrink and the chips could not wrap, so the chips went over the name. */
+  {
+    const p = makePage(); p.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); S.gp = 1253000; S.nl = 3260; save()');
+    const bars = [];
+    for (const scr of ['homeScreen', 'shopScreen', 'skillsScreen']) { p.show(scr); bars.push(...divsOf(p.html(), 'topbar').map(b => [scr, b])); }
+    p.run('ML.enter()'); p.tick(); if (p.has('#mlgo')) { p.press('#mlgo'); p.press('[data-wleg]', 3); }
+    bars.push(...divsOf(p.html(), 'topbar').map(b => ['the club home', b]));
+    const withCoins = bars.filter(([, b]) => /class="wallet"/.test(b));
+    check('#8 the career, the skills and the club screens carry the coins in their top bar', withCoins.length === 4, withCoins.map(([n]) => n).join(', '));
+    for (const [name, bar] of withCoins) {
+      const logo = (/<div class="(logo[^"]*)">/.exec(bar) || [])[1] || '';
+      for (const w of [360, 390]) {
+        const chain = [el('div', 'topbar'), el('div', ...logo.split(' '))];
+        const word = styleOf(chain.concat(el('span', 'brand1')), w), lg = styleOf(chain, w), wallet = styleOf([el('div', 'topbar'), el('div', 'wallet')], w);
+        check('#8 ' + name + ' at ' + w + ' px: next to the coins the name stands on two lines, one word wide', word.display === 'block', 'a word of the name is ' + (word.display || 'inline'));
+        check('#8 ' + name + ' at ' + w + ' px: the coins keep their room; if anything gives way it is the name, and it is cut, not covered',
+          /^0\b/.test(wallet['flex-shrink'] || (wallet.flex || '').split(/\s+/)[1] || '1') && (lg['flex-shrink'] || '1') !== '0' && lg['min-width'] === '0' && lg.overflow === 'hidden',
+          'coins shrink ' + (wallet['flex-shrink'] || '1') + '; name shrink ' + (lg['flex-shrink'] || '1') + ', min-width ' + (lg['min-width'] || 'auto') + ', overflow ' + (lg.overflow || 'visible'));
+      }
+    }
+    // a top bar without coins keeps its name on one line (Rankings, Ghost PvP, Settings and the rest)
+    p.show('leaderboardScreen'); const plain = divsOf(p.html(), 'topbar')[0] || '';
+    check('#8 a top bar without coins keeps its one-line name', !/class="wallet"/.test(plain) && styleOf([el('div', 'topbar'), el('div', ...((/<div class="(logo[^"]*)">/.exec(plain) || [])[1] || 'logo').split(' ')), el('span', 'brand1')], 390).display !== 'block');
   }
 
   console.log('\n' + '-'.repeat(58));

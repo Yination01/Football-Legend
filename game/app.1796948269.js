@@ -483,7 +483,7 @@ document.addEventListener("visibilitychange", () => {
   document.addEventListener("click", unlock, { once: true });
 })();
 function topbar() {
-  return `<div class="topbar"><div class="logo"><span class="brand1">FOOTBALL</span> <span class="legend">LEGEND</span></div>${walletHTML()}</div>`;
+  return `<div class="topbar"><div class="logo stack"><span class="brand1">FOOTBALL</span> <span class="legend">LEGEND</span></div>${walletHTML()}</div>`;
 }
 function navHTML(on) {
   const items = [["home","\ud83c\udfe0","Home"],["match","\u26bd","Matchday"],["cal","\ud83d\udcc5","Season"]];
@@ -559,7 +559,7 @@ function skillsScreen() {
     "Reflexes": "saves +8%", "Penalty Saver": "penalty saves +18%", "Command of Area": "rush saves +6%, fewer blunders",
     "High Claim": "stay-big +3%", "GK Long Ball": "distribution +10%" };
   return `<div class="screen">
-    <div class="topbar"><div class="logo"><span class="brand1">PLAYER</span> <span class="legend">SKILLS</span></div>
+    <div class="topbar"><div class="logo stack"><span class="brand1">PLAYER</span> <span class="legend">SKILLS</span></div>
       <div class="wallet"><span class="chip">\ud83d\udfe2 ${S.gp} GP</span><span class="chip gold">\ud83e\ude99 ${S.nl} LC</span></div></div>
     <div class="panel"><h2>\ud83c\udfaf Skills \u00b7 ${S.pos} \u00b7 ${learned.length}/${slots} slots used</h2>
       <p class="sub">Only skills legal for <b>${S.pos}</b> appear here (a GK never learns Outside Curler). Boosts are baked into the odds you see in matches.

@@ -38,7 +38,12 @@ h2 { font-size: 1.1rem; margin-bottom: 10px; }
 .logo { font-weight: 800; font-size: 1.05rem; letter-spacing: 1px; white-space: nowrap; flex-shrink: 0; }
 .logo .brand1 { color: var(--green); }
 .logo .legend { color: var(--gold); }
-.wallet { display: flex; gap: 6px; min-width: 0; justify-content: flex-end; }
+/* Next to the coin chips the name stands on two lines, one word wide, so the chips always have their room.
+   On one line the name alone took 195 of 362 px and the chips slid over it (wave 5, point 8). The chips never
+   shrink; if a screen is too narrow even so, the name gives way and is cut, never covered. */
+.logo.stack { white-space: normal; line-height: 1.1; flex-shrink: 1; min-width: 0; overflow: hidden; }
+.logo.stack span { display: block; }
+.wallet { display: flex; gap: 6px; flex-shrink: 0; justify-content: flex-end; }
 .chip {
   display: flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0;
   background: var(--panel); border: 1px solid var(--line);

@@ -420,7 +420,7 @@ const ML_CUP_PRIZE = [0.8, 1.2, 2.0, 4.0];
 
 // ============================ SCREENS ============================
 function mlTopbar() {
-  return `<div class="topbar"><div class="logo"><span class="brand1">MASTER</span> <span class="legend">LEAGUE</span></div>
+  return `<div class="topbar"><div class="logo stack"><span class="brand1">MASTER</span> <span class="legend">LEAGUE</span></div>
     <div class="wallet"><span class="chip">\ud83d\udcb0 ${fmtM(M.budget)}</span><span class="chip gold">\ud83e\ude99 ${M.lc || 0} LC</span></div></div>`;
 }
 function mlNav() {
