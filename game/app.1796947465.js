@@ -266,6 +266,9 @@ function effStats() {
 function cardLabel() {
   return { standard: "STANDARD", trending: "TRENDING", showtime: "SHOW TIME", bigtime: "BIG TIME", legendary: "LEGENDARY" }[S.cardType];
 }
+// What is shown but not open yet carries this mark instead of a control that pretends to work
+// (the owner, 9 Dec 2026: no free coins from priced buttons; "coming soon" on anything that does not work yet).
+const SOON = '<span class="badge soon">COMING SOON</span>';
 function toast(msg) {
   const t = document.createElement("div");
   t.className = "toast"; t.textContent = msg;
@@ -3139,15 +3142,6 @@ function shopScreen() {
       S.nl -= 25; S.transferRequest = true; save();
       toast("Agent hired — he'll push for a move at season's end"); render(shopScreen);
     });
-    const lcPack = (amount, label) => () => {
-      // PROTOTYPE: simulated purchase — real rails (Play Billing / regional providers) at launch
-      S.nl += amount; save();
-      toast(`Purchase simulated: +${amount} LC (${label})`);
-      render(shopScreen);
-    };
-    buy("lcp1", lcPack(40, "Starter"));
-    buy("lcp2", lcPack(230, "Pro"));
-    buy("lcp3", lcPack(650, "Legend"));
     const upgrade = (key, costs, label) => () => {
       const lvl = S.upgrades[key];
       if (lvl >= costs.length) { toast("Max level"); return; }
@@ -3204,18 +3198,15 @@ function shopScreen() {
     <div class="panel">
       <h2>\u{1F4B3} Get Legend Coins</h2>
       <div class="trainrow">
-        <span>\u{1FA99} <b>Starter Pack</b><br><span class="sub">40 LC</span></span>
-        <button class="btn gold" id="lcp1" style="width:auto;margin:0;padding:8px 14px;font-size:.8rem">$0.99</button>
+        <span>\u{1FA99} <b>Starter Pack</b><br><span class="sub">40 LC</span></span>${SOON}
       </div>
       <div class="trainrow">
-        <span>\u{1F4B0} <b>Pro Pack</b> <span class="badge gold">+15% BONUS</span><br><span class="sub">230 LC</span></span>
-        <button class="btn gold" id="lcp2" style="width:auto;margin:0;padding:8px 14px;font-size:.8rem">$4.99</button>
+        <span>\u{1F4B0} <b>Pro Pack</b><br><span class="sub">230 LC</span></span>${SOON}
       </div>
       <div class="trainrow">
-        <span>\u{1F48E} <b>Legend Pack</b> <span class="badge gold">+30% BONUS</span><br><span class="sub">650 LC</span></span>
-        <button class="btn gold" id="lcp3" style="width:auto;margin:0;padding:8px 14px;font-size:.8rem">$12.99</button>
+        <span>\u{1F48E} <b>Legend Pack</b><br><span class="sub">650 LC</span></span>${SOON}
       </div>
-      <p class="sub" style="margin-top:6px">Prototype: purchases are simulated free (no real payment rails yet).</p>
+      <p class="sub" style="margin-top:6px">Buying coins is not open yet. Until it is, Legend Coins come from playing: match rewards, objectives and gifts.</p>
     </div>
     <div class="panel">
       <p class="sub">Active effects: ${S.buff ? `+${S.buff.stats} all stats (${S.buff.matches} match${S.buff.matches > 1 ? "es" : ""} left)` : "none"}${S.transferRequest ? " · Agent negotiating" : ""}</p>

@@ -197,6 +197,38 @@ function reader(answer) {
     check('#3 "this season could not be read" does not look the same as "nobody is ranked in it"', failedText !== p.text());
   }
 
+  /* ============================== 4. nothing in the shop hands out coins ==============================
+     Found 9 Dec 2026: the three priced packs ($0.99, $4.99, $12.99) paid out at once and without limit, with no
+     payment behind them: five presses took a new career from 10 to 3,260 Legend Coins. The owner (9 Dec): take
+     the price buttons out until real payment exists, and mark what is shown but not open as coming soon. */
+  {
+    const career = () => { const p = makePage(); p.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); save()'); return p; };
+    const p = career(); p.show('shopScreen');
+    const ids = p.buttons().filter(b => b.id && !b.disabled).map(b => b.id);
+    check('#4 the shop is on the screen with things to buy', ids.length >= 8, ids.length + ' buttons');
+    const gains = [];
+    for (const id of ids) {
+      for (const purse of [{ gp: 0, nl: 0 }, { gp: 5000, nl: 500 }]) { // broke, and rich enough to buy anything
+        const q = career(); q.run('S.gp = ' + purse.gp + '; S.nl = ' + purse.nl); q.show('shopScreen');
+        for (let i = 0; i < 3; i++) q.press('#' + id);
+        const after = q.run('({ gp: S.gp, nl: S.nl })');
+        if (after.gp > purse.gp || after.nl > purse.nl) gains.push(id + ' (' + purse.nl + ' to ' + after.nl + ' LC, ' + purse.gp + ' to ' + after.gp + ' GP)');
+      }
+    }
+    check('#4 no button in the shop raises Legend Coins or GP', gains.length === 0, gains.join('; '));
+    // the packs stay on the page as a plan: named, sized, marked as not open, and with nothing to press
+    const html = p.html(), at = html.search(/<h2>[^<]*Get Legend Coins/), panel = at < 0 ? '' : html.slice(at, html.indexOf('</div>\n    <div class="panel">', at));
+    const rows = panel.split('<div class="trainrow">').slice(1);
+    check('#4 the coin packs are still listed', rows.length === 3, rows.length + ' rows');
+    check('#4 no coin pack has anything to press', rows.length === 3 && rows.every(r => !/<button|onclick|cursor:\s*pointer/.test(r)));
+    check('#4 every coin pack carries the not-open-yet mark', rows.length === 3 && rows.every(r => /class="badge soon"/.test(r)));
+    check('#4 the shop shows no price in money while nothing can be paid', !/[$\u20a6\u20ac\u00a3]\s?\d/.test(panel), (panel.match(/[$\u20a6\u20ac\u00a3]\s?\d+(\.\d+)?/g) || []).join(' '));
+    check('#4 the mark is styled (it must not look like a gold OWNED badge)', /\.badge\.soon\s*\{[^}]*(background|border)[^}]*\}/.test(fs.readFileSync('./style.css', 'utf8')));
+    // a save that already took free coins keeps them: nothing is taken away from a player (CLAUDE.md, losses never deduct)
+    const rich = career(); rich.run('S.nl = 3260; save()'); rich.show('shopScreen');
+    check('#4 coins a save already holds are left alone', rich.run('S.nl') === 3260 && rich.run('JSON.parse(localStorage.getItem(SAVE_KEY)).nl') === 3260);
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }

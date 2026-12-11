@@ -237,6 +237,7 @@ table.league tr.you td { background: rgba(23,181,88,.14); font-weight: 700; }
 }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: .65rem; font-weight: 800; letter-spacing: .5px; }
 .badge.gold { background: var(--gold); color: #131107; }
+.badge.soon { background: transparent; color: var(--muted); border: 1px dashed var(--line); white-space: nowrap; }
 
 /* In-match decision box */
 .decisionbox {
