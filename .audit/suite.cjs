@@ -94,7 +94,8 @@ runStep('Every JS source file compiles cleanly', () => {
     'game/test-v16.js',
     'game/test-wave2.js',
     'game/test-wave3.js',
-    'game/test-wave4.js'
+    'game/test-wave4.js',
+    'game/test-wave5.js'
   ];
   for (const rel of files) {
     const abs = path.join(ROOT, rel);
@@ -205,6 +206,13 @@ runStep('v1.6 Wave 2: Pause/Drawer, Half-Time, Extra Time + Shootouts, Highlight
   const out = execSync('node test-wave2.js', { cwd: path.join(ROOT, 'game'), encoding: 'utf8' });
   const m = out.match(/(\d+)\s+passed,\s+(\d+)\s+failed/);
   if (!m || parseInt(m[2], 10) > 0) throw new Error(`wave-2 tests failed: ${out}`);
+  return parseInt(m[1], 10);
+});
+
+runStep('Wave 5: the owner fix round of December 2026, screens run and pressed (test-wave5.js)', () => {
+  const out = execSync('node test-wave5.js', { cwd: path.join(ROOT, 'game'), encoding: 'utf8', timeout: 120000 });
+  const m = out.match(/(\d+)\s+passed,\s+(\d+)\s+failed/);
+  if (!m || parseInt(m[2], 10) > 0) throw new Error(`wave-5 tests failed: ${out}`);
   return parseInt(m[1], 10);
 });
 

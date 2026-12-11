@@ -560,9 +560,18 @@ var Cloud = (function () {
       .catch(function () { return []; });
   }
 
+  // A read that has not answered in 12 seconds has failed: a screen must never wait for ever (wave 5, point 3).
+  function timedFetch(url, opts) {
+    var ctl = typeof AbortController === "function" ? new AbortController() : null;
+    var t = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : 0;
+    var done = function () { clearTimeout(t); };
+    if (ctl) opts.signal = ctl.signal;
+    var p = fetch(url, opts); p.then(done, done); return p;
+  }
+
   function fetchLeaderboard(mode) { // "bal" | "ml" — public RPC, works signed-out
     if (!enabled()) return Promise.resolve(null);
-    return fetch(FL_CLOUD_URL + "/rest/v1/rpc/leaderboard_" + mode, {
+    return timedFetch(FL_CLOUD_URL + "/rest/v1/rpc/leaderboard_" + mode, {
       method: "POST",
       headers: { apikey: FL_CLOUD_ANON, authorization: "Bearer " + FL_CLOUD_ANON, "content-type": "application/json" },
       body: JSON.stringify({ lim: 50 }),
@@ -572,7 +581,7 @@ var Cloud = (function () {
   // Ghost PvP opponents: sanitized public cards from validated ML cloud saves
   function fetchGhosts() {
     if (!enabled()) return Promise.resolve(null);
-    return fetch(FL_CLOUD_URL + "/rest/v1/rpc/leaderboard_ghosts", {
+    return timedFetch(FL_CLOUD_URL + "/rest/v1/rpc/leaderboard_ghosts", {
       method: "POST",
       headers: { apikey: FL_CLOUD_ANON, authorization: "Bearer " + FL_CLOUD_ANON, "content-type": "application/json" },
       body: JSON.stringify({ lim: 40 }),
@@ -582,7 +591,7 @@ var Cloud = (function () {
   // season boards (monthly snapshots)
   function fetchSeasonBoard(mode, seasonId) {
     if (!enabled()) return Promise.resolve(null);
-    return fetch(FL_CLOUD_URL + "/rest/v1/rpc/leaderboard_season", {
+    return timedFetch(FL_CLOUD_URL + "/rest/v1/rpc/leaderboard_season", {
       method: "POST",
       headers: { apikey: FL_CLOUD_ANON, authorization: "Bearer " + FL_CLOUD_ANON, "content-type": "application/json" },
       body: JSON.stringify({ mode: mode, season_id: seasonId || null, lim: 50 }),
@@ -591,7 +600,7 @@ var Cloud = (function () {
 
   function fetchSeasons() {
     if (!enabled()) return Promise.resolve([]);
-    return fetch(FL_CLOUD_URL + "/rest/v1/seasons?select=id,label,starts_at,ends_at,closed&order=starts_at.desc&limit=24", {
+    return timedFetch(FL_CLOUD_URL + "/rest/v1/seasons?select=id,label,starts_at,ends_at,closed&order=starts_at.desc&limit=24", {
       headers: { apikey: FL_CLOUD_ANON, authorization: "Bearer " + FL_CLOUD_ANON },
     }).then(function (r) { return r.json(); })
       .then(function (rows) { return Array.isArray(rows) ? rows : []; })

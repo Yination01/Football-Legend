@@ -1,0 +1,204 @@
+// Wave 5 (December 2026): the owner's fix round, 20 points found on the phone and in a first look.
+// Unlike the older suites this one RUNS the screens: engine.js, cloud.js, app.js and ml.js are loaded whole
+// into a stand-in page (no browser, no dependency), a screen is drawn, its buttons are pressed and the result
+// is read. A check here states what the player is promised, never one spelling of a label.
+const fs = require('fs'), vm = require('vm');
+
+let fails = [], pass = 0;
+function check(name, cond, extra) { cond ? pass++ : fails.push(name + (extra ? ' :: ' + extra : '')); }
+
+/* ============================== the stand-in page ==============================
+   The page is the text that render() puts into #app. An element exists when that text holds its id,
+   its class or its data attribute, so "is this screen still showing" answers as it does on a phone.
+   Timers are queued, never run by the clock: tick() runs what is due, like the page settling. */
+function makePage(opts) {
+  opts = opts || {};
+  const store = Object.assign({ flSettings: JSON.stringify({ seenIntro: true }) }, opts.storage);
+  let html = '', timers = [], made = {}, toasts = [], onBody = [];
+  const el = (extra) => { const e = Object.assign({ style: {}, dataset: {}, children: [], innerHTML: '', textContent: '', value: '', className: '', id: '',
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, appendChild: c => c,
+    removeChild() {}, remove() { onBody = onBody.filter(x => x !== e); made = {}; }, setAttribute() {}, getAttribute: () => null, addEventListener() {}, removeEventListener() {},
+    querySelector: () => null, querySelectorAll: () => [], focus() {}, click() {}, scrollIntoView() {}, play: () => Promise.resolve(), pause() {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844 }),
+    getContext: () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k, v) => { t[k] = v; return true; } }) }, extra); return e; };
+  const app = el({}); Object.defineProperty(app, 'innerHTML', { get: () => html, set: v => { html = String(v); made = {}; } });
+  // what a screen hangs on the body itself (a notice, the welcome sheet) is part of the page too
+  const body = el({ appendChild(c) { if (c && c.className === 'toast') toasts.push(c.textContent); else if (c) { onBody.push(c); made = {}; } return c; } });
+  const whole = () => html + onBody.map(c => '<div id="' + c.id + '" class="' + c.className + '" style="' + (c.style.cssText || '') + '">' + c.innerHTML + '</div>').join('');
+  const attrs = tag => { const d = {}; tag.replace(/\sdata-([a-z0-9-]+)="([^"]*)"/g, (m, k, v) => { d[k.replace(/-(.)/g, (x, c) => c.toUpperCase())] = v; }); return d; };
+  const find = sel => {
+    if (sel === '#app') return [app];
+    if (made[sel]) return made[sel];
+    let re;
+    if (/^#[\w-]+$/.test(sel)) re = new RegExp('<[a-z0-9]+\\b[^>]*\\sid="' + sel.slice(1) + '"[^>]*>', 'g');
+    else if (/^\.[\w-]+$/.test(sel)) re = new RegExp('<[a-z0-9]+\\b[^>]*\\sclass="(?:[^"]*\\s)?' + sel.slice(1) + '(?:\\s[^"]*)?"[^>]*>', 'g');
+    else if (/^\[data-[\w-]+\]$/.test(sel)) re = new RegExp('<[a-z0-9]+\\b[^>]*\\s' + sel.slice(1, -1) + '="[^"]*"[^>]*>', 'g');
+    else return (made[sel] = []);
+    return (made[sel] = (whole().match(re) || []).map(tag => {
+      const own = onBody.find(c => c.id && tag.includes(' id="' + c.id + '"') && tag.startsWith('<div id="' + c.id + '"'));
+      return own || el({ dataset: attrs(tag), disabled: /\sdisabled(\s|>|=)/.test(tag), tag });
+    }));
+  };
+  const ctx = { console, Promise, Date, Math, JSON, AbortController,
+    setTimeout: (fn, ms) => { timers.push({ fn, ms: ms || 0 }); return timers.length; }, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    requestAnimationFrame: () => 0, cancelAnimationFrame() {},
+    localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; },
+      key: i => Object.keys(store)[i], get length() { return Object.keys(store).length; } },
+    navigator: { userAgent: 'node', onLine: true, vibrate() {} }, history: { pushState() {}, replaceState() {} },
+    location: { href: 'http://test/', search: '', hash: '', protocol: 'http:', host: 'test', pathname: '/', reload() {} },
+    fetch: () => Promise.reject(new Error('no network in a test')), performance: { now: () => 0 }, alert() {}, confirm: () => true, prompt: () => null,
+    Image: function () { return el(); }, Audio: function () { return el(); }, matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
+    addEventListener() {}, removeEventListener() {}, scrollTo() {}, innerWidth: 390, innerHeight: 844, devicePixelRatio: 2, scrollY: 0 };
+  ctx.document = { hidden: false, title: '', visibilityState: 'visible', body, documentElement: el(), head: el(), fonts: { ready: Promise.resolve() },
+    createElement: () => el(), createTextNode: () => el(), getElementById: id => find('#' + id)[0] || null,
+    querySelector: s => find(s)[0] || null, querySelectorAll: s => find(s), addEventListener() {}, removeEventListener() {} };
+  ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
+  for (const f of ['engine.js', 'cloud.js', 'app.js', 'ml.js']) {
+    vm.runInContext(fs.readFileSync(f, 'utf8').replace('"use strict";', '').replace(/^(const|let) /gm, 'var '), ctx, { filename: f });
+  }
+  timers = []; // what the scripts queue while loading is the boot of the real page (index.html), not a screen
+  const page = {
+    ctx, run: code => vm.runInContext(code, ctx), html: whole, toasts, store,
+    // run the timers that are due now (the wiring a screen does "next tick"); later ones wait for advance()
+    tick() { page.advance(50); },
+    advance(ms) { const due = timers.filter(t => t.ms <= ms); timers = timers.filter(t => t.ms > ms); due.forEach(t => t.fn()); },
+    // let promises settle, then the timers they queued
+    async settle(turns) { for (let i = 0; i < (turns || 3); i++) { await new Promise(r => setImmediate(r)); page.tick(); } },
+    show(screen) { page.run('render(' + screen + ')'); page.tick(); return whole(); },
+    has: sel => find(sel).length > 0,
+    all: sel => find(sel),
+    press(sel, i) { const e = find(sel)[i || 0]; if (!e || typeof e.onclick !== 'function' || e.disabled) return false; e.onclick({ target: e, currentTarget: e, preventDefault() {}, stopPropagation() {} }); page.tick(); return true; },
+    // every id of a pressable control on the screen that is showing
+    buttons: () => (whole().match(/<button\b[^>]*>/g) || []).map(t => ({ id: (t.match(/\sid="([^"]+)"/) || [])[1], disabled: /\sdisabled(\s|>|=)/.test(t), tag: t })),
+    text: () => whole().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  };
+  return page;
+}
+
+// A stand-in for one read of the server. It counts, and it stops answering after 25 asks: a screen that asks in a
+// loop would otherwise spin for ever inside this process (in a browser it is the phone that spins).
+function reader(answer) {
+  const r = (...a) => { r.asks++; return r.asks > 25 ? new Promise(() => {}) : r.answer(...a); };
+  r.asks = 0; r.answer = answer; return r;
+}
+
+/* ============================== the web game and the phone app run the same bytes ==============================
+   index.html loads stamped copies (app.<stamp>.js) so a browser never serves an old file; the Android build takes
+   the plain files. A fix that is in one and not in the other is a fix half shipped. scripts/sync-assets.js makes the
+   copies; nothing checked that it had been run. */
+{
+  const stamped = fs.readdirSync('.').filter(f => /^(app|engine|ml|cloud|style)\.\d+\.(js|css)$/.test(f));
+  const stamps = [...new Set(stamped.map(f => f.split('.')[1]))];
+  check('twins: exactly one stamped set of the five sources is in game/', stamps.length === 1 && stamped.length === 5, stamps.join(', ') + ' (' + stamped.length + ' files)');
+  for (const page of ['index.html', 'play.html'].filter(f => fs.existsSync(f))) {
+    const used = [...new Set((fs.readFileSync(page, 'utf8').match(/\b(?:app|engine|ml|cloud|style)\.(\d+)\.(?:js|css)/g) || []).map(f => f.split('.')[1]))];
+    check('twins: ' + page + ' loads that one set and no other', used.length === 1 && used[0] === stamps[0], 'loads ' + used.join(', '));
+  }
+  for (const f of stamped) {
+    const plain = f.replace(/\.\d+\./, '.');
+    check('twins: ' + f + ' is byte for byte ' + plain, fs.readFileSync(f).equals(fs.readFileSync(plain)));
+  }
+}
+
+(async () => {
+  /* ============================== 2. Ghost PvP must not spin ==============================
+     Found 9 Dec 2026: when the list of clubs could not be read (server asleep, phone offline, any error)
+     the screen asked again the moment the answer came, for ever: 432 requests in 5 seconds, the screen
+     redrawn 88 times a second, invisible, and Main Menu could not be pressed. */
+  for (const [why, answer] of [['the server gives an error', () => Promise.resolve(null)], ['the answer is not a list', () => Promise.resolve({ message: 'nope' })]]) {
+    const p = makePage(), ask = reader(answer);
+    p.run('Cloud.enabled = () => true'); p.ctx.Cloud.fetchGhosts = ask;
+    p.show('ghostScreen'); const loading = p.text();
+    await p.settle(6);
+    check('#2 Ghost PvP asks once, not for ever, when ' + why, ask.asks === 1, ask.asks + ' requests');
+    check('#2 after a failed read the screen stops saying it is still loading (' + why + ')', p.text() !== loading);
+    check('#2 the way out is still on the screen and wired (' + why + ')', p.has('#ghback') && p.has('#ghref') && typeof p.all('#ghback')[0].onclick === 'function');
+    const before = ask.asks; p.press('#ghref'); await p.settle(4);
+    check('#2 Refresh asks again, once (' + why + ')', ask.asks === before + 1, (ask.asks - before) + ' requests');
+    // leaving and coming back is a new visit: it may ask once more, never in a loop
+    p.show('menuScreen'); const b2 = ask.asks; p.show('ghostScreen'); await p.settle(6);
+    check('#2 coming back to the screen tries again by itself, once (' + why + ')', ask.asks === b2 + 1, (ask.asks - b2) + ' requests');
+  }
+  {
+    const club = { player_id: 'x1', club: 'Test Town', name: 'A Manager', str: 70, mentality: 'balanced', style: 'possession', season: 2, trophies: 1 };
+    const p = makePage(), ask = reader(() => Promise.resolve([club]));
+    p.run('Cloud.enabled = () => true'); p.ctx.Cloud.fetchGhosts = ask;
+    p.show('ghostScreen'); await p.settle(4);
+    check('#2 a list that arrives is shown with a control for each club', ask.asks === 1 && p.all('[data-gh]').length === 1);
+    p.show('menuScreen'); p.show('ghostScreen'); await p.settle(4);
+    check('#2 a fresh list is not asked for again on every visit', ask.asks === 1, ask.asks + ' requests');
+    // the list is old and the next read fails: the clubs already shown stay, they are still playable
+    p.run('FL_GHOST_AT = 1'); ask.answer = () => Promise.resolve(null);
+    p.show('menuScreen'); p.show('ghostScreen'); await p.settle(4);
+    check('#2 a failed refresh keeps the clubs that were already shown', ask.asks === 2 && p.all('[data-gh]').length === 1, ask.asks + ' requests, ' + p.all('[data-gh]').length + ' clubs');
+  }
+  {
+    let release; const p = makePage(), ask = reader(() => new Promise(r => { release = r; }));
+    p.run('Cloud.enabled = () => true'); p.ctx.Cloud.fetchGhosts = ask;
+    p.show('ghostScreen'); p.show('ghostScreen'); p.press('#ghref'); p.press('#ghref');
+    check('#2 a slow answer is waited for, not asked for again on a redraw or on Refresh', ask.asks === 1, ask.asks + ' requests');
+    release([]); await p.settle(4);
+    const emptyText = p.text();
+    p.show('menuScreen'); p.show('ghostScreen'); await p.settle(4);
+    check('#2 an empty list is an answer, not a failure: it is not asked for again on the next visit', ask.asks === 1, ask.asks + ' requests');
+    const f = makePage(); f.run('Cloud.enabled = () => true'); f.ctx.Cloud.fetchGhosts = reader(() => Promise.resolve(null)); f.show('ghostScreen'); await f.settle(4);
+    check('#2 "no clubs yet" does not look the same as "could not reach the clubs"', emptyText !== f.text());
+  }
+
+  /* ---- a read that never answers (a stalled mobile connection) must end as a failure, or "loading" stays for ever ---- */
+  {
+    const p = makePage(); p.ctx.supabase = {}; // the cloud counts as configured once the vendor library is there
+    p.ctx.fetch = (url, o) => new Promise((res, rej) => { if (o && o.signal) o.signal.addEventListener('abort', () => rej(new Error('given up'))); });
+    const reads = { ghosts: () => p.ctx.Cloud.fetchGhosts(), 'the legends board': () => p.ctx.Cloud.fetchLeaderboard('bal'),
+      'a closed season': () => p.ctx.Cloud.fetchSeasonBoard('bal', '2026-09'), 'the list of seasons': () => p.ctx.Cloud.fetchSeasons() };
+    for (const name of Object.keys(reads)) {
+      let state = 'waiting'; reads[name]().then(v => { state = v == null || (Array.isArray(v) && !v.length) ? 'failed' : 'answered'; });
+      p.advance(5000); await new Promise(r => setImmediate(r));
+      const early = state;
+      p.advance(15000); await new Promise(r => setImmediate(r));
+      check('#3 a read of ' + name + ' that never answers is given up within 15 seconds, and not within 5', early === 'waiting' && state === 'failed', 'after 5 s: ' + early + ', after 15 s: ' + state);
+    }
+  }
+
+  /* ============================== 3. Rankings must not load for ever ==============================
+     Found 9 Dec 2026: a read that failed left "Loading global rankings" on the screen with no way to try again. */
+  {
+    const p = makePage(), ask = reader(() => Promise.resolve(null));
+    p.run('Cloud.enabled = () => true'); p.ctx.Cloud.fetchLeaderboard = ask; p.ctx.Cloud.fetchSeasons = () => Promise.resolve([]);
+    p.show('leaderboardScreen'); const loading = p.text();
+    await p.settle(6);
+    check('#3 Rankings stops saying it is loading when the read failed', p.text() !== loading);
+    check('#3 Rankings does not hammer the server after a failure', ask.asks === 2, ask.asks + ' requests (one for each board)');
+    const again = (p.buttons().filter(b => b.id && !['lbbal', 'lbml', 'lbback'].includes(b.id))[0] || {}).id;
+    check('#3 a failed Rankings offers a control to try again', !!again && typeof (p.all('#' + again)[0] || {}).onclick === 'function');
+    ask.answer = () => Promise.resolve([{ player_id: 'x', name: 'A', pname: 'Someone', pos: 'ST', rep: 5, level: 2, goals: 1, apps: 1, season: 1, rank: 1 }]);
+    const before = ask.asks; if (again) p.press('#' + again); await p.settle(6);
+    check('#3 trying again reads the boards again and shows them', ask.asks === before + 2 && /Someone/.test(p.text()), (ask.asks - before) + ' requests');
+    check('#3 with the boards on the screen the try-again control is gone', !!again && !p.has('#' + again));
+    // one board read, the other not: the one that came is shown, the other says so
+    const p2 = makePage(); p2.run('Cloud.enabled = () => true'); p2.ctx.Cloud.fetchSeasons = () => Promise.resolve([]);
+    p2.ctx.Cloud.fetchLeaderboard = reader(mode => Promise.resolve(mode === 'bal' ? [{ player_id: 'x', name: 'A', pname: 'Someone', pos: 'ST', rank: 1 }] : null));
+    p2.show('leaderboardScreen'); await p2.settle(6);
+    const balText = p2.text(); p2.press('#lbml'); await p2.settle(4);
+    check('#3 one failed board does not make the screen ask again and again', p2.ctx.Cloud.fetchLeaderboard.asks === 2, p2.ctx.Cloud.fetchLeaderboard.asks + ' requests');
+    check('#3 one board can fail while the other shows', /Someone/.test(balText) && !/Someone/.test(p2.text()) && p2.text() !== loading && p2.buttons().some(b => b.id && !['lbbal', 'lbml', 'lbback'].includes(b.id)));
+  }
+  {
+    const p = makePage(), board = reader(() => Promise.resolve(null));
+    p.run('Cloud.enabled = () => true');
+    p.ctx.Cloud.fetchLeaderboard = reader(() => Promise.resolve([])); p.ctx.Cloud.fetchSeasons = () => Promise.resolve([{ id: '2026-09', label: 'Sep', closed: true }]);
+    p.ctx.Cloud.fetchSeasonBoard = board;
+    p.show('leaderboardScreen'); await p.settle(4);
+    p.press('[data-lbs]', 1); await p.settle(6);
+    check('#3 a closed season that cannot be read is asked for once', board.asks === 1, board.asks + ' requests');
+    const failedText = p.text();
+    board.answer = () => Promise.resolve({ rows: [] });
+    p.press('[data-lbs]', 0); await p.settle(4); p.press('[data-lbs]', 1); await p.settle(6);
+    check('#3 "this season could not be read" does not look the same as "nobody is ranked in it"', failedText !== p.text());
+  }
+
+  console.log('\n' + '-'.repeat(58));
+  console.log(pass + ' passed, ' + fails.length + ' failed');
+  if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }
+  process.exit(0);
+})().catch(e => { console.log('0 passed, 1 failed\nFAIL  the suite itself threw: ' + (e && e.stack || e)); process.exit(1); });

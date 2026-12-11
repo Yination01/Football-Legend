@@ -3576,39 +3576,50 @@ function giftsScreen() {
   </div>`;
 }
 // ============================ LEADERBOARDS (cloud) ============================
-var FL_LB_CACHE = { bal: null, ml: null, at: 0, seasons: null, season: null, seasonRows: null };
+var FL_LB_CACHE = { bal: null, ml: null, at: 0, seasons: null, season: null, seasonRows: null, busy: false, fail: {} };
 function leaderboardScreen() {
   const mode = window._lbMode || "bal";
   const seasonId = window._lbSeason || "live"; // "live" | "2026-09" | ...
   const fresh = Date.now() - FL_LB_CACHE.at < 3 * 60 * 1000;
-  if (window.Cloud && Cloud.enabled() && !fresh) {
-    FL_LB_CACHE.at = Date.now();
+  // A failed read is tried again when the player comes back to the screen or presses Try again,
+  // never because the answer arrived (wave 5, point 3: "Loading" used to stay for ever).
+  const visit = !document.querySelector("#lbback");
+  if (window.Cloud && Cloud.enabled() && !FL_LB_CACHE.busy && (!fresh || (visit && (FL_LB_CACHE.fail.bal || FL_LB_CACHE.fail.ml)))) {
+    FL_LB_CACHE.at = Date.now(); FL_LB_CACHE.busy = true;
     const jobs = [
       Cloud.fetchLeaderboard("bal"),
       Cloud.fetchLeaderboard("ml"),
       Cloud.fetchSeasons ? Cloud.fetchSeasons() : Promise.resolve([])
     ];
     Promise.all(jobs).then(([b, m, seasons]) => {
-      FL_LB_CACHE.bal = b; FL_LB_CACHE.ml = m; FL_LB_CACHE.seasons = seasons || [];
+      FL_LB_CACHE.busy = false; FL_LB_CACHE.fail = { bal: !Array.isArray(b), ml: !Array.isArray(m) };
+      if (!FL_LB_CACHE.fail.bal) FL_LB_CACHE.bal = b; // a failed refresh keeps the board already shown
+      if (!FL_LB_CACHE.fail.ml) FL_LB_CACHE.ml = m;
+      FL_LB_CACHE.seasons = seasons || [];
       if (document.querySelector("#lbback")) render(leaderboardScreen);
     });
   }
   // season board fetch (separate cache key)
-  if (window.Cloud && Cloud.enabled() && seasonId !== "live" &&
-      (FL_LB_CACHE.season !== seasonId + ":" + mode || FL_LB_CACHE.seasonRows == null)) {
-    FL_LB_CACHE.season = seasonId + ":" + mode;
-    FL_LB_CACHE.seasonRows = null;
+  const seasonKey = seasonId + ":" + mode;
+  if (window.Cloud && Cloud.enabled() && seasonId !== "live" && FL_LB_CACHE.season !== seasonKey) {
+    FL_LB_CACHE.season = seasonKey;
+    FL_LB_CACHE.seasonRows = null; // null: on its way. false: could not be read. A list: the answer.
     Cloud.fetchSeasonBoard(mode, seasonId).then(res => {
-      FL_LB_CACHE.seasonRows = (res && res.rows) || [];
+      if (FL_LB_CACHE.season !== seasonKey) return; // the player has moved on to another board
+      FL_LB_CACHE.seasonRows = res && Array.isArray(res.rows) ? res.rows : false;
       if (document.querySelector("#lbback")) render(leaderboardScreen);
     });
   }
   setTimeout(() => {
-    const tb = $("#lbbal"); if (tb) tb.onclick = () => { window._lbMode = "bal"; FL_LB_CACHE.seasonRows = null; render(leaderboardScreen); };
-    const tm = $("#lbml"); if (tm) tm.onclick = () => { window._lbMode = "ml"; FL_LB_CACHE.seasonRows = null; render(leaderboardScreen); };
+    const tb = $("#lbbal"); if (tb) tb.onclick = () => { window._lbMode = "bal"; render(leaderboardScreen); };
+    const tm = $("#lbml"); if (tm) tm.onclick = () => { window._lbMode = "ml"; render(leaderboardScreen); };
     document.querySelectorAll("[data-lbs]").forEach(o => o.onclick = () => {
-      window._lbSeason = o.dataset.lbs; FL_LB_CACHE.seasonRows = null; FL_LB_CACHE.season = null; render(leaderboardScreen);
+      window._lbSeason = o.dataset.lbs; FL_LB_CACHE.season = null; render(leaderboardScreen);
     });
+    const rt = $("#lbretry"); if (rt) rt.onclick = () => {
+      if (seasonId === "live") FL_LB_CACHE.at = 0; else FL_LB_CACHE.season = null;
+      render(leaderboardScreen);
+    };
     $("#lbback").onclick = () => render(menuScreen);
   }, 0);
   const myPid = flPlayerId();
@@ -3616,8 +3627,10 @@ function leaderboardScreen() {
   let rows, body;
   if (seasonId === "live") rows = FL_LB_CACHE[mode];
   else rows = FL_LB_CACHE.seasonRows;
+  const lbFailed = seasonId === "live" ? rows == null && !FL_LB_CACHE.busy && FL_LB_CACHE.fail[mode] : rows === false;
 
   if (!window.Cloud || !Cloud.enabled()) body = '<p class="sub">Leaderboards need the online service \u2014 not configured in this build.</p>';
+  else if (lbFailed) body = '<p class="sub">\u26a0\ufe0f Could not reach the rankings. Check your connection and try again.</p><button class="btn secondary" id="lbretry">\ud83d\udd04 Try again</button>';
   else if (rows == null) body = '<p class="sub">\u23f3 Loading global rankings\u2026</p>';
   else if (!rows.length) body = '<p class="sub">No ranked players yet \u2014 sign in and play to claim the #1 spot!</p>';
   else if (mode === "bal") {
@@ -4264,7 +4277,7 @@ function frDuel(hstl, astl) {
 // ============================ GHOST PvP (async vs cloud clubs) ============================
 // Challenge real players' validated ML cloud teams. Opponent is AI-controlled with their
 // sealed mentality/style/formation-derived strength. Same honest engine as Friend Match.
-var FL_GHOST_CACHE = null, FL_GHOST_AT = 0;
+var FL_GHOST_CACHE = null, FL_GHOST_AT = 0, FL_GHOST_BUSY = false, FL_GHOST_FAIL = false;
 function ghostMyClub() {
   // Prefer the player's own ML club; else BaL club; else a national starter.
   try {
@@ -4297,10 +4310,14 @@ function ghostMyClub() {
            col1: c.col1 || "#2b7a4b", col2: c.col2 || "#fff", source: "starter" };
 }
 function ghostScreen() {
-  if (window.Cloud && Cloud.enabled() && (!FL_GHOST_CACHE || Date.now() - FL_GHOST_AT > 3 * 60 * 1000)) {
-    FL_GHOST_AT = Date.now();
+  // Ask when the list is over 3 minutes old, or when the last read failed and the player has just come back.
+  // Never because an answer arrived: a failed read used to ask again on the spot, for ever (wave 5, point 2).
+  const visit = !document.querySelector("#ghback");
+  if (window.Cloud && Cloud.enabled() && !FL_GHOST_BUSY && (Date.now() - FL_GHOST_AT > 3 * 60 * 1000 || (FL_GHOST_FAIL && visit))) {
+    FL_GHOST_AT = Date.now(); FL_GHOST_BUSY = true;
     Cloud.fetchGhosts().then(rows => {
-      FL_GHOST_CACHE = rows;
+      FL_GHOST_BUSY = false; FL_GHOST_FAIL = !Array.isArray(rows); FL_GHOST_AT = Date.now(); // as fresh as its arrival
+      if (!FL_GHOST_FAIL) FL_GHOST_CACHE = rows; // a failed refresh keeps the clubs already shown
       if (document.querySelector("#ghback")) render(ghostScreen);
     });
   }
@@ -4316,6 +4333,7 @@ function ghostScreen() {
   }, 0);
   let body;
   if (!window.Cloud || !Cloud.enabled()) body = '<p class="sub">Ghost PvP needs the online service.</p>';
+  else if (FL_GHOST_CACHE == null && FL_GHOST_FAIL && !FL_GHOST_BUSY) body = '<p class="sub">\u26a0\ufe0f Could not reach the online clubs. Check your connection, then press Refresh.</p>';
   else if (FL_GHOST_CACHE == null) body = '<p class="sub">\u23f3 Scouting cloud clubs\u2026</p>';
   else if (!FL_GHOST_CACHE.length) body = '<p class="sub">No cloud clubs yet \u2014 opponents appear once signed-in managers sync a Master League save.</p>';
   else {
