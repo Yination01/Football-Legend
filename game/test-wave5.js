@@ -112,6 +112,11 @@ function styleOf(chain, width) {
 }
 const el = (tag, ...cls) => ({ tag, cls });
 
+// the whole element that starts at html[i] (a <div ...>), by counting the divs that open and close inside it
+function divAt(html, i) { let depth = 0; const re = /<(\/?)div\b[^>]*>/g; re.lastIndex = i; let m; while ((m = re.exec(html))) { depth += m[1] ? -1 : 1; if (!depth) return html.slice(i, re.lastIndex); } return html.slice(i); }
+function divsOf(html, cls) { const out = []; const re = new RegExp('<div class="(?:[^"]*\\s)?' + cls + '(?:\\s[^"]*)?"[^>]*>', 'g'); let m; while ((m = re.exec(html))) out.push(divAt(html, m.index)); return out; }
+const words = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
 // A stand-in for one read of the server. It counts, and it stops answering after 25 asks: a screen that asks in a
 // loop would otherwise spin for ever inside this process (in a browser it is the phone that spins).
 function reader(answer) {
@@ -306,6 +311,33 @@ function reader(answer) {
       const rule = new RegExp('#' + id + '\\b[^{]*\\{([^}]*)\\}').exec(CSS);
       const size = rule && /font-size:\s*([\d.]+)rem/.exec(rule[1]);
       check('#6 the minute (#' + id + ') is at least as large as body text and keeps its width', !!size && +size[1] >= 0.85 && /tabular-nums/.test(rule[1]), rule ? rule[1].trim() : 'no rule');
+    }
+  }
+
+  /* ============================== 7. the rewards after a match keep to their columns ==============================
+     Found 9 Dec 2026: on a level up the last label grew to "XP (LEVEL UP! +2 SP)" and ran into its neighbour:
+     "LEGEND COINSXP (LEVEL UP! +2 SP)". A label under a number is a word or two; news gets a line of its own. */
+  {
+    const after = levelUp => {
+      const p = makePage(); p.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); S.xp = ' + (levelUp ? 95 : 0) + '; save()');
+      p.run('render(() => finishMatch(myNextFixture(), { gH: 1, gA: 1, rating: 5.0, pGoals: 0, pAssists: 0, pShots: 1, pSaves: 0, pTackles: 2, motm: false, motmScore: 0.2, staminaEnd: 61, minute: 90 }, { home: 40, draw: 30, away: 30 }) || document.querySelector("#app").innerHTML)');
+      return { html: p.html(), level: p.run('S.level'), sp: p.run('S.sp') };
+    };
+    const plain = after(false), up = after(true);
+    check('#7 the stand-in match gives a level up when the XP is there, and none when it is not', up.level === plain.level + 1 && up.sp === plain.sp + 2, 'levels ' + plain.level + ' and ' + up.level);
+    const labels = h => divsOf(h, 'rewardrow').map(r => (r.match(/<span>[^<]*<\/span>/g) || []).map(words));
+    const lp = labels(plain.html), lu = labels(up.html);
+    check('#7 the result screen shows its two rows of numbers', lp.length === 2 && lp[1].length === 4, JSON.stringify(lp));
+    const long = [].concat(...lu, ...lp).filter(t => t.length > 13);
+    check('#7 every label under a number is short enough for its column', long.length === 0, long.join(' | '));
+    check('#7 a level up does not rewrite a label', JSON.stringify(lu) === JSON.stringify(lp), JSON.stringify(lu[1]));
+    const outside = h => words(divsOf(h, 'rewardrow').reduce((t, r) => t.replace(r, ''), h));
+    const plus2 = t => (t.match(/\+\s?2\b/g) || []).length; // the 2 skill points of the level
+    check('#7 a level up is told on the result screen, outside the row of numbers, with what it brought', plus2(outside(up.html)) === plus2(outside(plain.html)) + 1, plus2(outside(plain.html)) + ' and ' + plus2(outside(up.html)) + ' mentions of +2');
+    for (const w of [360, 390]) {
+      const col = styleOf([el('div', 'rewardrow'), el('div')], w);
+      const basis = col['flex-basis'] || (col.flex ? (col.flex.split(/\s+/)[2] || '0') : 'auto');
+      check('#7 at ' + w + ' px the columns are equal shares and a label may wrap inside its own', parseFloat(basis) === 0 && col['min-width'] === '0', 'flex ' + (col.flex || 'none') + ', min-width ' + (col['min-width'] || 'auto'));
     }
   }
 

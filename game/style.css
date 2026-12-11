@@ -199,7 +199,9 @@ canvas#pitch {
 .bigrating { font-size: 3.4rem; font-weight: 900; text-align: center; margin: 6px 0; }
 .r-great { color: var(--gold); } .r-good { color: var(--green); } .r-ok { color: var(--text); } .r-bad { color: var(--red); }
 .rewardrow { display: flex; justify-content: space-around; text-align: center; margin: 12px 0; }
-.rewardrow b { display: block; font-size: 1.2rem; }
+/* equal columns, each label wraps inside its own: two long labels used to run together (wave 5, point 7) */
+.rewardrow > div { flex: 1 1 0; min-width: 0; }
+.rewardrow b { display: block; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .rewardrow span { font-size: .7rem; color: var(--muted); }
 .cardevent {
   text-align: center; padding: 12px; border-radius: 12px; margin: 10px 0;

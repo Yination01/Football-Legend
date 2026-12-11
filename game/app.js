@@ -2877,8 +2877,9 @@ function finishMatch(fx, result, displayedProbs) {
           <div><b style="color:${S.condition > 60 ? 'var(--green)' : 'var(--red)'}">${S.condition}%</b><span>CONDITION</span></div>
           <div><b style="color:var(--green)">+${gpGain}</b><span>GP</span></div>
           <div><b style="color:var(--gold)">+${nlGain}</b><span>LEGEND COINS</span></div>
-          <div><b>+${Math.max(5, xpGain)}</b><span>XP${spGained ? " (LEVEL UP! +" + spGained + " SP)" : ""}</span></div>
+          <div><b>+${Math.max(5, xpGain)}</b><span>XP</span></div>
         </div>
+        ${spGained ? `<div class="cardevent">\u2b06\ufe0f LEVEL UP! Level ${S.level} \u00b7 +${spGained} SP to spend on skills</div>` : ""}
         ${result.motm ? `<div class="cardevent">\ud83c\udf1f MAN OF THE MATCH \u00b7 contribution score ${result.motmScore.toFixed(2)} (threshold ${E.motmThreshold()}) \u00b7 goals ${result.pGoals} \u00b7 assists ${result.pAssists}${result.pSaves ? " \u00b7 saves " + result.pSaves : ""}${result.pTackles ? " \u00b7 tackles " + result.pTackles : ""} \u00b7 rating ${r.toFixed(1)}</div>` : `<p class="sub" style="margin-top:6px">MOTM contribution ${result.motmScore.toFixed(2)} (needs ${E.motmThreshold()}) \u2014 the award went elsewhere this week.</p>`}
         <button class="btn" id="cont">Continue →</button>
       </div>
