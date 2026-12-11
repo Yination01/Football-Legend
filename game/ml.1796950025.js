@@ -1243,7 +1243,7 @@ function mlPacksScreen() {
   }, 0);
   return `<div class="screen">${mlTopbar()}
     <div class="panel"><h2>\ud83c\udccf Card Draws</h2>
-      <p class="sub">Funded from your transfer budget. Drop rates below come straight from <code>Engine.ECON.PACKS</code> \u2014 the same table the roll reads, so a printed % can never drift from the real one.
+      <p class="sub">Funded from your transfer budget. The chances printed below are the very ones the draw uses.
       Matchday draw cap: <b>${mlCapLeft("packs")}/${E.ECON.MD_PACK_CAP}</b> left.</p>
       ${Object.keys(E.ECON.PACKS).map(k => {
         const p2 = E.ECON.PACKS[k];

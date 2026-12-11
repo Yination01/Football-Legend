@@ -565,6 +565,38 @@ function reader(answer) {
     check('#16 the cross that closes the tactics drawer is a 44 px target', parseFloat(cross['min-width'] || 0) >= 44 && parseFloat(cross['min-height'] || 0) >= 44, 'min ' + (cross['min-width'] || 'none') + ' by ' + (cross['min-height'] || 'none'));
   }
 
+  /* ============================== 17. no programmer's words on a player's screen ==============================
+     Found 9 Dec 2026: Card Draws said its rates "come straight from Engine.ECON.PACKS"; Skills printed
+     "Formula (published, unit-tested): XP/week = 60 x ageCurve(24) x coach(0) x minutes(100%)"; the man of the
+     match line said "contribution score 2.28 (threshold 1.6)". The honesty stays: the same numbers, in plain words. */
+  {
+    // names from the code, the words of a programmer's trade, a function written as a call, a code tag
+    const JARGON = /\b(Engine|ECON|TRAIN)\.[A-Za-z_]|unit-tested|\bthreshold\b|\b[a-z]+[A-Z][A-Za-z]*\(|\b[a-z]{3,}\(\d|<code\b/;
+    const found = [];
+    const scan = (name, h) => { const m = JARGON.exec(h.replace(/<(?!code\b)[^>]+>/g, ' ')); if (m) found.push(name + ': "' + h.replace(/<(?!code\b)[^>]+>/g, ' ').slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, ' ').trim() + '"'); };
+    const p = makePage(); p.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); save()');
+    for (const scr of ['menuScreen', 'homeScreen', 'skillsScreen', 'shopScreen', 'trainScreen', 'tableScreen', 'calendarScreen', 'statsScreen', 'settingsScreen', 'howScreen', 'previewScreen']) { if (p.run('typeof ' + scr) === 'function') scan(scr, p.show(scr)); }
+    // the game works the award out itself from what the player did: two goals win it, a quiet match does not
+    const result = strong => { const q = makePage(); q.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); save()');
+      q.run('var R = { gH: 2, gA: 0, rating: ' + (strong ? 8.4 : 5.6) + ', pGoals: ' + (strong ? 2 : 0) + ', pAssists: 0, pShots: 4, pSaves: 0, pTackles: 0, staminaEnd: 61, minute: 90 }; render(() => finishMatch(myNextFixture(), R, { home: 40, draw: 30, away: 30 }) || document.querySelector("#app").innerHTML)');
+      return { html: q.html(), motm: q.run('!!R.motm'), score: q.run('R.motmScore.toFixed(2)') }; };
+    const wonR = result(true), lostR = result(false), won = wonR.html, lost = lostR.html;
+    check('#17 the stand-in matches: one wins the award, one does not', wonR.motm === true && lostR.motm === false && wonR.score !== lostR.score, wonR.score + ' and ' + lostR.score);
+    scan('result with the award', won); scan('result without the award', lost);
+    p.run('ML.enter()'); p.tick(); if (p.has('#mlgo')) { p.press('#mlgo'); p.press('[data-wleg]', 3); }
+    for (const scr of ['mlHome', 'mlPacksScreen', 'mlSquadScreen', 'mlTacticsScreen', 'mlMarketScreen', 'mlTableScreen', 'mlInfraScreen', 'mlLedgerScreen', 'mlNewsScreen', 'mlTrainScreen', 'mlPreview']) { if (p.run('typeof ' + scr) === 'function') scan(scr, p.show(scr)); }
+    check('#17 none of 24 screens shows a name from the code or a programmer\'s word', found.length === 0, found.join(' || '));
+    // the honesty stays: the numbers behind the three places are still shown, and they are the engine's
+    const bar = String(p.run('E.motmThreshold()'));
+    const near = (h, a, b) => { const t = words(h), i = t.indexOf(a); return i >= 0 && t.slice(i, i + 40).includes(b); }; // the two numbers side by side
+    check('#17 the man of the match line still shows the score and what was needed', near(won, wonR.score, bar) && near(lost, lostR.score, bar), wonR.score + ' and ' + lostR.score + ' against ' + bar);
+    const packs = p.show('mlPacksScreen'), table = p.run('Object.keys(E.ECON.PACKS).map(k => E.ECON.PACKS[k].table.map(r => r.pct))');
+    check('#17 Card Draws still prints the chance of every kind of card in every pack, as the engine holds them', table.length >= 2 && table.every(row => row.every(pct => words(packs).includes(' ' + pct + '%'))), JSON.stringify(table));
+    const q = makePage(); q.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); S.age = 31; S.level = 10; save()'); const skills = words(q.show('skillsScreen'));
+    const f = q.run('(() => { const c = balTrainCtx(90), T = E.TRAIN; return [Math.round(T.weeklyXP(c)), Math.round(T.ageCurve(c.age) * 100), Math.round(T.coachMul(c.coachLvl) * 100), Math.round(T.minutesFactor(c.minutes) * 100)]; })()');
+    check('#17 Skills still shows the weekly XP and the three things it is made of, as the engine works them out', new Set(f.slice(1)).size === 3 && skills.includes(f[0] + ' XP') && f.slice(1).every(pct => skills.includes(pct + '%')), 'engine: ' + f.join(', '));
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }

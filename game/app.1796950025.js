@@ -2880,7 +2880,7 @@ function finishMatch(fx, result, displayedProbs) {
           <div><b>+${Math.max(5, xpGain)}</b><span>XP</span></div>
         </div>
         ${spGained ? `<div class="cardevent">\u2b06\ufe0f LEVEL UP! Level ${S.level} \u00b7 +${spGained} SP to spend on skills</div>` : ""}
-        ${result.motm ? `<div class="cardevent">\ud83c\udf1f MAN OF THE MATCH \u00b7 contribution score ${result.motmScore.toFixed(2)} (threshold ${E.motmThreshold()}) \u00b7 goals ${result.pGoals} \u00b7 assists ${result.pAssists}${result.pSaves ? " \u00b7 saves " + result.pSaves : ""}${result.pTackles ? " \u00b7 tackles " + result.pTackles : ""} \u00b7 rating ${r.toFixed(1)}</div>` : `<p class="sub" style="margin-top:6px">MOTM contribution ${result.motmScore.toFixed(2)} (needs ${E.motmThreshold()}) \u2014 the award went elsewhere this week.</p>`}
+        ${result.motm ? `<div class="cardevent">\ud83c\udf1f MAN OF THE MATCH \u00b7 contribution ${result.motmScore.toFixed(2)} (needs ${E.motmThreshold()}) \u00b7 goals ${result.pGoals} \u00b7 assists ${result.pAssists}${result.pSaves ? " \u00b7 saves " + result.pSaves : ""}${result.pTackles ? " \u00b7 tackles " + result.pTackles : ""} \u00b7 rating ${r.toFixed(1)}</div>` : `<p class="sub" style="margin-top:6px">MOTM contribution ${result.motmScore.toFixed(2)} (needs ${E.motmThreshold()}) \u2014 the award went elsewhere this week.</p>`}
         <button class="btn" id="cont">Continue →</button>
       </div>
     </div>`;
@@ -2952,11 +2952,11 @@ function tableScreen() {
 function balCoachLvl() { return Math.min(3, Math.floor((S.level || 1) / 5)); } // your own experience is the coach
 function balTrainCtx(minutes) { return { age: S.age || 24, coachLvl: balCoachLvl(), minutes: minutes || 0 }; }
 function balTrainFormulaHTML(ctx) {
-  const c = E.TRAIN;
-  return `<p class="sub" style="margin:6px 0 0"><b>Formula (published, unit-tested):</b>
-    <code>XP/week = 60 \u00d7 ageCurve(${ctx.age}) \u00d7 coach(${ctx.coachLvl}) \u00d7 minutes(${Math.round(c.minutesFactor(ctx.minutes) * 100)}%)</code>
-    = <b>${Math.round(c.weeklyXP(ctx))} XP</b> per week \u00b7 ageCurve peaks 18\u201323, holds to 29, decays 30+ \u00b7
-    a skill costs (its real effect size = weeks) \u00d7 60 XP.</p>`;
+  const c = E.TRAIN, pc = v => Math.round(v * 100) + "%"; // the engine's own factors, in plain words (wave 5, point 17)
+  return `<p class="sub" style="margin:6px 0 0"><b>How it is worked out:</b>
+    ${c.XP_PER_WEEK} XP a week \u00d7 age ${ctx.age} (${pc(c.ageCurve(ctx.age))}) \u00d7 your experience (${pc(c.coachMul(ctx.coachLvl))}) \u00d7 minutes played (${pc(c.minutesFactor(ctx.minutes))})
+    = <b>${Math.round(c.weeklyXP(ctx))} XP</b> per week. Players aged 17 to 22 learn faster; the pace holds from 23 to 29 and falls from 30.
+    The stronger a skill, the more weeks of work it takes, at ${c.XP_PER_WEEK} XP a week.</p>`;
 }
 function balTrainTick(minutes) { // called once per matchday: advance the active skill plan
   if (!S.skillPlan) return null;

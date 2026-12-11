@@ -128,7 +128,7 @@ check('#17 BaL awards MOTM from the real log and counts it',
   appSrc.indexOf('E.motmScore(motmStat, { result: res })') >= 0 && appSrc.indexOf('S.career.motm = (S.career.motm || 0)') >= 0);
 check('#17 BaL pays the MOTM milestone in the same LC ledger', /result\.motm\) \{[\s\S]{0,120}nlGain \+= 1; S\.nl \+= 1;/.test(appSrc));
 check('#17 BaL summary shows the score and the threshold honestly',
-  appSrc.indexOf('contribution score ${result.motmScore.toFixed(2)} (threshold ${E.motmThreshold()})') >= 0 &&
+  appSrc.indexOf('MAN OF THE MATCH \\u00b7 contribution ${result.motmScore.toFixed(2)} (needs ${E.motmThreshold()})') >= 0 && // wave 5, point 17: "threshold" became "needs"; test-wave5.js reads both numbers off the drawn screen
   appSrc.indexOf('MOTM contribution ${result.motmScore.toFixed(2)} (needs ${E.motmThreshold()})') >= 0);
 check('#17 BaL season record stores MOTM per season', appSrc.indexOf('motm: S.myStats.motm || 0,') >= 0 && appSrc.indexOf('Man of the Match</span><b>${s.motm}') >= 0);
 check('#17 ML tracks per-player apps/goals/assists/MOTM', mlSrcRaw.indexOf('function mlEnsurePlayerStats()') >= 0 && /p\.apps = 0; p\.goals = 0; p\.assists = 0; p\.motm = 0;/.test(mlSrcRaw));
