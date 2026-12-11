@@ -49,6 +49,7 @@ h2 { font-size: 1.1rem; margin-bottom: 10px; }
   background: var(--panel); border: 1px solid var(--line);
   padding: 4px 10px; border-radius: 20px; font-size: .8rem; font-weight: 600;
 }
+button.chip { min-height: 36px; } /* a chip that is a button (Notices, Refresh): was 31 px (wave 5, point 16) */
 .chip .ico { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
 .ico-gp { background: radial-gradient(circle at 35% 35%, #7fe0a8, #17b558); }
 .ico-nl { background: radial-gradient(circle at 35% 35%, #ffe9a3, #d4a017); }
@@ -320,7 +321,8 @@ table.league tr.you td { background: rgba(23,181,88,.14); font-weight: 700; }
 
 /* Decision odds on buttons */
 .decbtn { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.decbtn .decodds { font-size: .62rem; font-weight: 700; opacity: .85; letter-spacing: .3px; }
+/* 11.5 px: at .62rem (9.9 px) the odds, the one number a decision turns on, were the smallest words on the screen */
+.decbtn .decodds { font-size: .72rem; font-weight: 700; opacity: .85; letter-spacing: .3px; }
 .hero.cup { background: linear-gradient(135deg, #4a3a08 0%, #201803 55%, #3a2e06 100%); border-color: var(--gold); }
 .hero.cup .hero-cta { background: var(--gold); }
 
@@ -470,6 +472,7 @@ input, textarea { user-select: text; -webkit-user-select: text; font-size: 16px 
 }
 .filter-bar::-webkit-scrollbar { display: none; }
 .filter-pill {
+  min-height: 36px; /* was 28 px high: too small for a thumb (wave 5, point 16) */
   padding: 6px 12px; font-size: .75rem; font-weight: 700; border-radius: 20px;
   background: rgba(255,255,255,.07); border: 1px solid var(--line); color: var(--sub);
   cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all .15s ease;
@@ -554,7 +557,8 @@ input, textarea { user-select: text; -webkit-user-select: text; font-size: 16px 
   transition: transform .28s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -14px 44px rgba(0,0,0,.65); }
 .drawer.open { transform: translateY(0); }
 .drawerhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-.drawerx { background: none; border: none; color: #eaf5ec; font-size: 1.05rem; padding: 2px 8px; }
+/* a 44 px target (it was 30 by 25); the negative margin keeps the head of the drawer as low as it was */
+.drawerx { background: none; border: none; color: #eaf5ec; font-size: 1.05rem; min-width: 44px; min-height: 44px; margin: -10px -8px -10px 0; cursor: pointer; }
 .drawerroles { display: grid; gap: 6px; margin: 6px 0; }
 .drawerrole { text-align: left; background: #12211a; border: 1px solid rgba(255,255,255,.12); color: #eaf5ec;
   border-radius: 10px; padding: 8px 10px; font-size: .8rem; font-weight: 600; }

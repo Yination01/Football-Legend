@@ -702,7 +702,7 @@ function createScreen() {
       <p class="sub" style="margin-top:12px">Position</p>
       <div class="optrow">
         ${Object.keys(E.POSITIONS).map(p =>
-          `<div class="opt ${p === "CF" ? "sel" : ""}" data-pos="${p}" style="flex:1 1 22%;padding:8px 2px">${p}<br><span class="sub" style="font-size:.58rem">${E.POSITIONS[p].label}</span></div>`).join("")}
+          `<div class="opt ${p === "CF" ? "sel" : ""}" data-pos="${p}" style="flex:1 1 22%;padding:8px 2px">${p}<br><span class="sub">${E.POSITIONS[p].label}</span></div>`).join("")}
       </div>
       <p class="sub" style="margin-top:12px">Playstyle</p>
       <div class="optrow" id="stylebox"></div>

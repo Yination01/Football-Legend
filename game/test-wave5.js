@@ -536,6 +536,35 @@ function reader(answer) {
     check('#14 RESUME closes the window and the match goes on', p.has('#mlscore'));
   }
 
+  /* ============================== 15 and 16. sizes an eye and a thumb can use ==============================
+     Found 9 Dec 2026: the odds under a decision in a match were 9.9 px; the names of the positions on the create
+     screen 9.3 px; the news filters 28 px high; the buttons in the top bar (Notices, Refresh) 31 px; the cross that
+     closes the tactics drawer 30 by 25 px. The game's own buttons are 44 px; small text elsewhere is 11.5 px. */
+  {
+    const MIN_TEXT = 11 / 16, rem = v => parseFloat(v || '1'); // 11 px, in rem
+    const odds = styleOf([el('button', 'btn', 'decbtn'), el('span', 'decodds')], 390);
+    check('#15 the odds under a decision are 11 px or more', rem(odds['font-size']) >= MIN_TEXT, 'font-size ' + (odds['font-size'] || 'inherit'));
+    check('#15 also on a small phone', rem(styleOf([el('button', 'btn', 'decbtn'), el('span', 'decodds')], 360)['font-size']) >= MIN_TEXT);
+    const p = makePage(); p.show('createScreen');
+    const posOpts = (p.html().match(/<div class="opt[^>]*data-pos=[^>]*>[\s\S]*?<\/div>/g) || []);
+    const sizes = posOpts.map(o => { const sp = (/<span class="([^"]*)"(?: style="([^"]*)")?>/.exec(o) || []); const inl = (/font-size:\s*([\d.]+)rem/.exec(sp[2] || '') || [])[1]; return inl ? +inl : rem(styleOf([el('div', 'opt'), el('span', ...(sp[1] || 'x').split(' '))], 390)['font-size']); });
+    check('#16 the create screen names its eleven positions', posOpts.length === 11 && sizes.length === 11, posOpts.length + ' positions');
+    check('#16 the name of every position is 11 px or more', sizes.length > 0 && sizes.every(v => v >= MIN_TEXT), 'smallest ' + Math.min(...sizes) + 'rem');
+    const tiny = (p.html().match(/font-size:\s*\.[0-5]\d*rem|font-size:\s*\.6[0-7]\d*rem/g) || []);
+    check('#16 nothing on the create screen is written smaller than that by hand', tiny.length === 0, tiny.join(' '));
+    const pill = styleOf([el('div', 'filter-bar'), el('button', 'filter-pill')], 390);
+    check('#16 a filter above a list of news is 36 px high or more', parseFloat(pill['min-height'] || 0) >= 36, 'min-height ' + (pill['min-height'] || 'none'));
+    for (const [scr, id] of [['menuScreen', 'topnotices'], ['newsInboxScreen', 'topnewsrefresh'], ['settingsScreen', 'topsetrefresh']]) {
+      p.show(scr);
+      const tag = (p.html().match(new RegExp('<button\\b[^>]*\\sid="' + id + '"[^>]*>')) || [''])[0];
+      const cls = ((/class="([^"]*)"/.exec(tag) || [])[1] || '').split(/\s+/).filter(Boolean);
+      const st = styleOf([el('div', 'topbar'), el('button', ...cls)], 390), inl = (/min-height:\s*(\d+)px/.exec(tag) || [])[1];
+      check('#16 ' + scr + ': the button in the top bar is 36 px high or more', tag !== '' && Math.max(+inl || 0, parseFloat(st['min-height'] || 0)) >= 36 && !/[^-]height:\s*\d/.test(tag), tag ? 'min-height ' + (st['min-height'] || 'none') : 'no such button');
+    }
+    const cross = styleOf([el('div', 'drawerhead'), el('button', 'drawerx')], 390);
+    check('#16 the cross that closes the tactics drawer is a 44 px target', parseFloat(cross['min-width'] || 0) >= 44 && parseFloat(cross['min-height'] || 0) >= 44, 'min ' + (cross['min-width'] || 'none') + ' by ' + (cross['min-height'] || 'none'));
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }
