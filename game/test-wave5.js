@@ -284,6 +284,31 @@ function reader(answer) {
     }
   }
 
+  /* ============================== 6. the club scoreboard reads as a scoreboard ==============================
+     Found 9 Dec 2026: "CLA0 - 0LEG". The line had a class that style.css never mentioned, so the two short names
+     and the score ran together, and the minute sat under it in the smallest badge of the game. */
+  {
+    const src = fs.readFileSync('./ml.js', 'utf8') + fs.readFileSync('./app.js', 'utf8');
+    const lines = src.match(/<div class="scoreline">[^\n]*/g) || [];
+    // the club match, the division match, the event match and Friend Match all draw it the same way
+    check('#6 every watched match has a score line of name, score, name', lines.length === 4 && lines.every(l => /<span>[^<]+<\/span><b id="\w+">[^<]+<\/b><span>[^<]+<\/span>/.test(l)), lines.length + ' lines');
+    for (const w of [360, 390]) {
+      const line = styleOf([el('div', 'panel'), el('div', 'scoreline')], w), score = styleOf([el('div', 'scoreline'), el('b')], w), name = styleOf([el('div', 'scoreline'), el('span')], w);
+      const room = line.display === 'flex' ? parseFloat(line.gap || line['column-gap'] || 0) : Math.max(parseFloat(score['margin-left'] || score['margin-inline'] || 0), parseFloat(score.padding || 0));
+      check('#6 at ' + w + ' px the names stand clear of the score', room >= 8, 'room between a name and the score: ' + room + ' px (display ' + (line.display || 'inline') + ')');
+      check('#6 at ' + w + ' px the score is the largest thing on its line', parseFloat(score['font-size'] || 1) > parseFloat(name['font-size'] || 1), 'score ' + (score['font-size'] || 'inherit') + ', name ' + (name['font-size'] || 'inherit'));
+      check('#6 at ' + w + ' px a goal does not shift the line (digits of one width)', /tabular-nums/.test(score['font-variant-numeric'] || ''));
+    }
+    // the minute: readable, and steady as it counts
+    const clocks = (src.match(/<span class="badge" id="(\w+clock)">/g) || []).map(t => /id="(\w+)"/.exec(t)[1]);
+    check('#6 each of those matches has its minute under the score', clocks.length === 4, clocks.join(', '));
+    for (const id of clocks) {
+      const rule = new RegExp('#' + id + '\\b[^{]*\\{([^}]*)\\}').exec(CSS);
+      const size = rule && /font-size:\s*([\d.]+)rem/.exec(rule[1]);
+      check('#6 the minute (#' + id + ') is at least as large as body text and keeps its width', !!size && +size[1] >= 0.85 && /tabular-nums/.test(rule[1]), rule ? rule[1].trim() : 'no rule');
+    }
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }

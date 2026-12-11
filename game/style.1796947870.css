@@ -166,6 +166,11 @@ input[type=text] {
 .scorehud .score { font-size: 1.5rem; font-weight: 900; }
 .scorehud .clock { font-size: .95rem; color: var(--gold); font-weight: 800; min-width: 40px; text-align: center; }
 .scorehud .tm { font-weight: 800; font-size: .85rem; }
+/* The club, division, event and Friend matches: name, score, name on one spaced line, the minute under it.
+   The class had no rule, so it read "CLA0 - 0LEG" (wave 5, point 6). Digits of one width: a goal moves nothing. */
+.scoreline { display: flex; align-items: center; justify-content: center; gap: 14px; font-weight: 800; font-size: .95rem; }
+.scoreline b { font-size: 1.5rem; font-weight: 900; font-variant-numeric: tabular-nums; min-width: 5ch; text-align: center; }
+#mlclock, #divclock, #evclock, #frclock { font-size: .95rem; color: var(--gold); font-variant-numeric: tabular-nums; min-width: 4ch; }
 .momwrap { margin: 10px 0; }
 .mombar { height: 8px; border-radius: 4px; background: var(--red); overflow: hidden; }
 .momfill { height: 100%; background: var(--green); transition: width .5s ease; }
