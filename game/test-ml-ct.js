@@ -139,8 +139,10 @@ ok(M.ct === null || (M.ct && M.ct.gPlayed === 0), "next-season CT reset or fresh
 // ---- 7. Forced-strong club: exercise full KO path in ML flow ----
 M.welcomeClaimed = true; M.campDue = false;
 M.world.clubs[M.clubIdx].str = 97; // dominant — honest engine will still occasionally lose, so retry seeds
+// 12 tries (wave 5, Dec 2026): with 6 the dominant club won none of them in 22 of 1,757 measured runs, about 1 in 80,
+// and the whole suite, and with it CI, went red by chance. With 12 tries: in none of those runs.
 let wonCT = false, koPlayed = 0;
-for (let attempt = 0; attempt < 6 && !wonCT; attempt++) {
+for (let attempt = 0; attempt < 12 && !wonCT; attempt++) {
   M.matchday = 0; M.results = [];
   M.ct = E.ctMake(q.cl, meEntry, M.seed + ":ct:h2:" + attempt);
   koPlayed = 0;
@@ -154,7 +156,7 @@ for (let attempt = 0; attempt < 6 && !wonCT; attempt++) {
   }
   if (M.ct.done && M.ct.champion && M.ct.champion.league === meEntry.league && M.ct.champion.club === meEntry.club) wonCT = true;
 }
-ok(wonCT, "strong club wins CT within 6 attempts (honest engine)");
+ok(wonCT, "strong club wins CT within 12 attempts (honest engine)");
 ok(koPlayed === 3, "KO path: QF+SF+F all played by me (got " + koPlayed + ")");
 ok(M.ctWins >= 1, "ctWins trophy counter incremented");
 ok(M.ct.done && M.ct.alive, "CT done with my club alive");
