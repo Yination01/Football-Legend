@@ -707,7 +707,8 @@ function reader(answer) {
     const fresh = p.run('(() => { const nat = mlGenPlayer(E.mulberry32(5), M.region, "MF", 70, []); const keep = M.squad[0].name; M.squad[0].name = nat.name; const got = mlGenPlayer(E.mulberry32(5), M.region, "MF", 70); M.squad[0].name = keep; return [nat.name, got.name, nat.id === got.id && nat.ovr === got.ovr && nat.age === got.age]; })()');
     check('#11 a newcomer does not take the name of a player of the squad, and is otherwise the same player', fresh[0] !== fresh[1] && fresh[2] === true, fresh.join(' / '));
     // a market player who has signed is drawn again whenever the market is shown: he must not clash with himself
-    const self = p.run('(() => { const nat = mlGenPlayer(E.mulberry32(5), M.region, "MF", 70, []); M.squad.push({ id: nat.id, name: nat.name }); const again = mlGenPlayer(E.mulberry32(5), M.region, "MF", 70); M.squad.pop(); return [nat.name, again.name]; })()');
+    // (the club of this page is a new one on every run: take a draw whose plain name no one in the squad carries)
+    const self = p.run('(() => { let seed = 5, nat; do { nat = mlGenPlayer(E.mulberry32(++seed), M.region, "MF", 70, []); } while (M.squad.some(q => q.name === nat.name)); M.squad.push({ id: nat.id, name: nat.name }); const again = mlGenPlayer(E.mulberry32(seed), M.region, "MF", 70); M.squad.pop(); return [nat.name, again.name]; })()');
     check('#11 a player who is in the squad already keeps his name when he is drawn again', self[0] === self[1], self.join(' / '));
     // the order of the dice is the one of the game before this change (read from main, 11 Dec 2026): a seed gives
     // the same players, so an update does not reshuffle this week's market or a welcome's four legends
