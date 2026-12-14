@@ -731,6 +731,54 @@ function reader(answer) {
     check('#11 the three named rivals of a club never share a full name', riv[0] >= 1 && riv[1] === 0, riv[0] + ' clubs where the plain draw gives a twin, ' + riv[1] + ' still with one');
   }
 
+  /* ============================== 1. the server is kept awake ==============================
+     Found 9 Dec 2026: the game's server had no address any more. A free Supabase project is paused after about a
+     week without database activity. The owner restored it; a workflow now makes one small read a day, the one the
+     game itself makes signed out. The script of the workflow is run here against a stand-in for curl. */
+  {
+    const path = require('path'), os = require('os'), cp = require('child_process');
+    const wfPath = path.join(__dirname, '..', '.github', 'workflows', 'keep-awake.yml');
+    const wf = fs.existsSync(wfPath) ? fs.readFileSync(wfPath, 'utf8') : '';
+    check('#1 there is a workflow that keeps the server awake', wf !== '');
+    const body = wf.split('\n').filter(l => !/^\s*#/.test(l)).join('\n'); // without its comments
+    const cron = (/cron:\s*'([^']+)'/.exec(body) || [])[1] || '';
+    check('#1 it runs every day, and can be started by hand', /^\d+ \d+ \* \* \*$/.test(cron) && /workflow_dispatch:/.test(body), 'cron: ' + cron);
+    check('#1 nothing else starts it (no push, no pull request, no other workflow)', !/^\s*(push|pull_request|workflow_run|release):/m.test(body));
+    check('#1 it may only read the repository', /permissions:\s*\n\s+contents: read\s*\n(?!\s+\w+: write)/.test(body) && !/: write/.test(body));
+    const uses = (body.match(/uses:\s*(\S+)/g) || []).map(u => u.replace(/uses:\s*/, ''));
+    check('#1 it builds nothing: its only action is the checkout', uses.length === 1 && /^actions\/checkout@/.test(uses[0]) && !/gradle|apk|pages|npm |node /i.test(body), uses.join(', '));
+    check('#1 it holds no address and no key of its own', !/supabase\.co/.test(body) && !/eyJ[A-Za-z0-9_-]{10,}/.test(wf) && !/secrets\./.test(body));
+    check('#1 it only reads: no request that writes', !/-X\s*(POST|PUT|PATCH|DELETE)|--data|--request|-d\s/.test(body));
+    // the script itself: the lines of its run block, run by bash in a folder with a made-up game/cloud.js and a stand-in curl
+    const lines = wf.split('\n'), at = lines.findIndex(l => /^\s*run: \|/.test(l)); let script = '';
+    if (at >= 0) { const ind = lines[at + 1].length - lines[at + 1].trimStart().length; for (let i = at + 1; i < lines.length && (lines[i].trim() === '' || lines[i].length - lines[i].trimStart().length >= ind); i++) script += lines[i].slice(ind) + '\n'; }
+    const tryIt = (cloudJs, answer) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fl-awake-')); fs.mkdirSync(path.join(dir, 'game')); fs.mkdirSync(path.join(dir, 'bin'));
+      fs.writeFileSync(path.join(dir, 'game', 'cloud.js'), cloudJs);
+      fs.writeFileSync(path.join(dir, 'bin', 'curl'), '#!/usr/bin/env bash\nprintf "%s\\n" "$@" >> "' + path.join(dir, 'calls.txt') + '"\necho "---" >> "' + path.join(dir, 'calls.txt') + '"\n' + (answer === 'down' ? 'exit 6\n' : 'printf "' + answer + '"\n'), { mode: 0o755 });
+      let code = 0, out = '';
+      try { out = cp.execFileSync('bash', ['-c', script], { cwd: dir, env: Object.assign({}, process.env, { PATH: path.join(dir, 'bin') + ':' + process.env.PATH }), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 20000 }); } catch (e) { code = e.status == null ? -1 : e.status; out = (e.stdout || '') + (e.stderr || ''); }
+      const calls = fs.existsSync(path.join(dir, 'calls.txt')) ? fs.readFileSync(path.join(dir, 'calls.txt'), 'utf8') : '';
+      fs.rmSync(dir, { recursive: true, force: true }); return { code, out, calls, n: (calls.match(/^---$/gm) || []).length };
+    };
+    const made = 'var FL_CLOUD_URL = "https://made-up-project.example";\nvar FL_CLOUD_ANON = "public-key-of-the-test";\n';
+    const ok = script ? tryIt(made, '200') : { code: -1, out: '', calls: '', n: 0 };
+    check('#1 with the server awake the run is green', script !== '' && ok.code === 0 && ok.n >= 1, 'exit ' + ok.code + ', ' + ok.n + ' requests; ' + ok.out.trim().slice(0, 120));
+    check('#1 it asks the address written in game/cloud.js, with the public key written there', /https:\/\/made-up-project\.example\/rest\/v1\//.test(ok.calls) && /apikey: public-key-of-the-test/.test(ok.calls));
+    check('#1 it asks a few times at most', ok.n >= 1 && ok.n <= 4, ok.n + ' requests');
+    check('#1 the key is not printed into the log', !/public-key-of-the-test/.test(ok.out));
+    for (const [answer, what] of [['401', 'refuses the key'], ['500', 'fails'], ['000', 'cannot be reached'], ['down', 'has no address']]) {
+      const r = script ? tryIt(made, answer) : { code: 0, out: '' };
+      check('#1 when the server ' + what + ' the run is red, so GitHub writes to the owner', r.code !== 0 && r.code !== -1, 'exit ' + r.code + '; ' + r.out.trim().slice(0, 100));
+    }
+    const off = script ? tryIt('var FL_CLOUD_URL = "";\nvar FL_CLOUD_ANON = "";\n', '200') : { code: -1, n: 1 };
+    check('#1 with the cloud switched off in game/cloud.js it asks nothing and stays green', off.code === 0 && off.n === 0, 'exit ' + off.code + ', ' + off.n + ' requests');
+    // and against the real file: the same lines find the address and the key the game uses
+    const real = script ? tryIt(fs.readFileSync('./cloud.js', 'utf8'), '200') : { calls: '' };
+    const liveUrl = (/^var FL_CLOUD_URL = "([^"]*)"/m.exec(fs.readFileSync('./cloud.js', 'utf8')) || [])[1] || '';
+    check('#1 from the real game/cloud.js it takes the address the game uses', liveUrl.length > 10 && real.calls.includes(liveUrl + '/rest/v1/'));
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }
