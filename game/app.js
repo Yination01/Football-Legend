@@ -125,6 +125,7 @@ function newSave(name, pos, playstyle, region) {
     objectives: {},        // claimed objective ids
     news: [],              // rolling headlines
     scorers: {},           // golden boot race: name -> goals
+    fullNames: true,       // the rival scorers of this season are drawn from the whole name lists (see rivalName)
     cosmetics: {},
     cup: { round: 0, alive: true },
     galaxy: galaxy0, leagueIdx: li0, galMD: 0, ct: null,
@@ -899,8 +900,8 @@ function pushNews(txt, tag) {
   S.news = S.news.slice(0, 14);
 }
 function rivalName(clubIdx, slot) { // the named rivals of one club never share a full name (wave 5, point 11)
-  const names = [];
-  for (let f = 0; f <= slot; f++) names.push(E.genPlayerName(E.mulberry32(E.hashSeed(S.seed + ":t" + S.tier + ":c" + clubIdx + ":f" + f)), undefined, names));
+  const names = []; // a season that began before the name lists grew has no S.fullNames: its scorers keep the names they are stored under
+  for (let f = 0; f <= slot; f++) names.push(E.genPlayerName(E.mulberry32(E.hashSeed(S.seed + ":t" + S.tier + ":c" + clubIdx + ":f" + f)), undefined, names, !S.fullNames));
   return names[slot];
 }
 var FL_NEWS_FILTER = "all";
@@ -4734,7 +4735,7 @@ function finishSeasonRollover() {
   if (S.age >= 45) { balRetire(true); return; } // 45: the boots come off, no exceptions
   if (S.age >= 41) pushNews("\u23f3 " + S.name + " is " + S.age + " \u2014 every season now could be the last. Retirement is forced at 45.");
   S.myStats = { apps: 0, goals: 0, assists: 0, ratings: [] };
-  S.scorers = {};
+  S.scorers = {}; S.fullNames = true;
   S.cup = { round: 0, alive: true };
   S.condition = 100; S.injury = 0;
   pushNews(`\ud83d\uddd3 Season ${S.season} kicks off \u2014 ${S.name} (age ${S.age}) and ${myClub().name} dream big.`);

@@ -25,44 +25,109 @@ function hashSeed(str) {
 function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
 
 // ---------- Regions & name pools (realistic fictional combos) ----------
+// Each list: the 16 names of before first, each in its place (a career season that began before the lists grew reads
+// them by place, see the old flag of genPlayerName), then the 24 added in December 2026 (wave 5, point 11).
 const REGIONS = {
   britain: { label: "British Isles", flag: "🇬🇧",
-    first: ["Callum","Harry","Jack","Oliver","George","Lewis","Mason","Reece","Jordan","Kieran","Declan","Conor","Liam","Nathan","Owen","Rhys"],
-    last: ["Whitfield","Harrington","Bexley","Crowther","Aldridge","Fenwick","Marsden","Holloway","Pemberton","Radcliffe","Stanton","Draycott","Farnsworth","Grantham","Hartwell","Larkin"] },
+    first: ["Callum","Harry","Jack","Oliver","George","Lewis","Mason","Reece","Jordan","Kieran","Declan","Conor","Liam","Nathan","Owen","Rhys",
+      "Alfie","Archie","Charlie","Tomos","Ethan","Ewan","Finlay","Freddie","Gareth","Jamie","Kyle","Miles","Niall","Rory","Ryan","Scott","Toby","Aidan","Cian","Fraser","Ronan","Elliot","Tyler","Morgan"],
+    last: ["Whitfield","Harrington","Bexley","Crowther","Aldridge","Fenwick","Marsden","Holloway","Pemberton","Radcliffe","Stanton","Draycott","Farnsworth","Grantham","Hartwell","Larkin",
+      "Ashcroft","Bancroft","Denholm","Ellwood","Garrick","Hadley","Kendrick","Langford","Merrick","Nethercott","Oakley","Prescott","Quinlan","Sheridan","Thornbury","Tattersall","Wainwright","Kilbride","Lockhart","Drummond","Penrose","Maddox","Hanrahan","Ridgeway"] },
   westeuro: { label: "Western Europe", flag: "🇫🇷",
-    first: ["Antoine","Hugo","Theo","Mathis","Enzo","Jules","Noah","Leo","Timo","Luc","Yanis","Romain","Bastien","Florian","Maxime","Kevin"],
-    last: ["Lemaire","Rousseau","Girard","Fontaine","Moreau","Dubois","Marchand","Perrin","Baptiste","Carpentier","Vasseur","Leroux","Chastain","Delacroix","Berger","Weiss"] },
+    first: ["Antoine","Hugo","Theo","Mathis","Enzo","Jules","Noah","Leo","Timo","Luc","Yanis","Romain","Bastien","Florian","Maxime","Kevin",
+      "Adrien","Alexis","Benoit","Clement","Simon","Damien","Etienne","Gael","Julien","Marius","Mathieu","Olivier","Pierre","Quentin","Remi","Sacha","Thibaut","Tristan","Xavier","Cedric","Dries","Wout","Silvan","Remo"],
+    last: ["Lemaire","Rousseau","Girard","Fontaine","Moreau","Dubois","Marchand","Perrin","Baptiste","Carpentier","Vasseur","Leroux","Chastain","Delacroix","Berger","Weiss",
+      "Aubert","Blanchet","Chevrier","Devaux","Favre","Gauthier","Lagrange","Monnier","Pichon","Sauvage","Tessier","Barbier","Dumont","Garnier","Maillard","Pasquier","Guerin","Cordier","Marechal","Claes","Willems","Delvaux","Steiner","Rochat"] },
   southeuro: { label: "Southern Europe", flag: "🇪🇸",
-    first: ["Diego","Mateo","Santiago","Alejandro","Nicolas","Sergio","Pablo","Javier","Andres","Marco","Matteo","Lorenzo","Alessandro","Federico","Davide","Riccardo"],
-    last: ["Delgado","Herrera","Cabrera","Montoya","Valdez","Reyes","Ibarra","Salazar","Fuentes","Navarro","Moretti","Ricci","Greco","Marino","Ferraro","Santoro"] },
+    first: ["Diego","Mateo","Santiago","Alejandro","Nicolas","Sergio","Pablo","Javier","Andres","Marco","Matteo","Lorenzo","Alessandro","Federico","Davide","Riccardo",
+      "Alvaro","Gonzalo","Unai","Aitor","Oriol","Jordi","Daniele","Filippo","Giacomo","Luca","Pietro","Tommaso","Goncalo","Duarte","Vasco","Afonso","Rodrigo","Dinis","Nikos","Kostas","Stavros","Petros","Christos","Vasilis"],
+    last: ["Delgado","Herrera","Cabrera","Montoya","Valdez","Reyes","Ibarra","Salazar","Fuentes","Navarro","Moretti","Ricci","Greco","Marino","Ferraro","Santoro",
+      "Aranda","Losada","Robledo","Aldana","Calero","Urrutia","Farina","Gallo","Longo","Mazza","Bellini","Caputo","Gouveia","Paiva","Lacerda","Pestana","Antunes","Macedo","Vlachos","Sarris","Lekkas","Galanis","Doukas","Makris"] },
   northeuro: { label: "Northern Europe", flag: "🇸🇪",
-    first: ["Lukas","Finn","Jonas","Niklas","Lars","Sven","Erik","Emil","Mikkel","Anders","Kasper","Henrik","Oskar","Viktor","Jesper","Rasmus"],
-    last: ["Keller","Brandt","Vogel","Lindqvist","Sorensen","Bakker","Visser","Holm","Nyberg","Dahl","Eriksen","Falk","Gundersen","Hoffmann","Jensen","Kruger"] },
+    first: ["Lukas","Finn","Jonas","Niklas","Lars","Sven","Erik","Emil","Mikkel","Anders","Kasper","Henrik","Oskar","Viktor","Jesper","Rasmus",
+      "Moritz","Fabian","Tobias","Marcel","Jannik","Nils","Daan","Thijs","Luuk","Stijn","Joris","Axel","Gustav","Albin","Linus","Magnus","Mads","Jeppe","Sander","Stian","Eirik","Eero","Aleksi","Aron"],
+    last: ["Keller","Brandt","Vogel","Lindqvist","Sorensen","Bakker","Visser","Holm","Nyberg","Dahl","Eriksen","Falk","Gundersen","Hoffmann","Jensen","Kruger",
+      "Albrecht","Winkler","Bergmann","Ziegler","Krause","Lorenz","Brouwer","Mulder","Kuiper","Postma","Veenstra","Ekstrom","Hedlund","Norberg","Wallin","Madsen","Thomsen","Krogh","Haugen","Solheim","Brekke","Korhonen","Kallio","Arnason"] },
   easteuro: { label: "Eastern Europe", flag: "🇵🇱",
-    first: ["Luka","Marko","Nikola","Andrej","Milan","Piotr","Jakub","Tomas","Matej","Dario","Bartosz","Filip","Ivan","Szymon","Petar","Zoran"],
-    last: ["Kovac","Novak","Petrovic","Horvat","Zielinski","Dvorak","Marek","Jovanovic","Kowalczyk","Vukovic","Babic","Sokolov","Wojcik","Novotny","Stankovic","Kral"] },
+    first: ["Luka","Marko","Nikola","Andrej","Milan","Piotr","Jakub","Tomas","Matej","Dario","Bartosz","Filip","Ivan","Szymon","Petar","Zoran",
+      "Kamil","Mateusz","Dawid","Kacper","Vaclav","Vojtech","Juraj","Adam","Bojan","Josip","Lovro","Borna","Bence","Gergo","Balazs","Florin","Razvan","Mihai","Todor","Ivaylo","Taras","Bohdan","Mantas","Rihards"],
+    last: ["Kovac","Novak","Petrovic","Horvat","Zielinski","Dvorak","Marek","Jovanovic","Kowalczyk","Vukovic","Babic","Sokolov","Wojcik","Novotny","Stankovic","Kral",
+      "Mazur","Sikora","Pawlak","Baran","Svoboda","Vesely","Fiala","Vanek","Lazic","Peric","Vidovic","Radic","Fekete","Takacs","Lakatos","Lungu","Bucur","Enache","Yankov","Tonev","Moroz","Koval","Rimkus","Kalnins"] },
   southam: { label: "South America", flag: "🇧🇷",
-    first: ["Thiago","Rafael","Bruno","Gustavo","Vinicius","Joao","Pedro","Lucas","Caio","Renan","Facundo","Agustin","Joaquin","Emiliano","Matias","Franco"],
-    last: ["Marinho","Cardoso","Teixeira","Barbosa","Moreira","Batista","Correia","Azevedo","Peixoto","Sarmiento","Quintero","Villalba","Escobar","Palacios","Benitez","Roldan"] },
+    first: ["Thiago","Rafael","Bruno","Gustavo","Vinicius","Joao","Pedro","Lucas","Caio","Renan","Facundo","Agustin","Joaquin","Emiliano","Matias","Franco",
+      "Felipe","Matheus","Eduardo","Murilo","Heitor","Davi","Luan","Breno","Igor","Mauro","Hernan","Ramiro","Nahuel","Lisandro","Gaston","Valentin","Camilo","Piero","Moises","Salomon","Erick","Aldo","Derlis","Celso"],
+    last: ["Marinho","Cardoso","Teixeira","Barbosa","Moreira","Batista","Correia","Azevedo","Peixoto","Sarmiento","Quintero","Villalba","Escobar","Palacios","Benitez","Roldan",
+      "Queiroz","Seixas","Arantes","Jardim","Bezerra","Pimentel","Trindade","Vilela","Brandao","Figueroa","Maidana","Montiel","Samudio","Caceres","Arango","Rincon","Perea","Solano","Saavedra","Zambrano","Osorio","Davila","Lezcano","Bolanos"] },
   africa: { label: "Africa", flag: "🌍",
-    first: ["Sadio","Kwame","Yaya","Emeka","Amadou","Idrissa","Tariq","Youssef","Karim","Moussa","Cheikh","Abdou","Kofi","Sekou","Femi","Malik"],
-    last: ["Diallo","Mensah","Traore","Ndiaye","Keita","Osei","Cisse","Toure","Sarr","Kamara","Coulibaly","Doumbia","Gueye","Bakayoko","Konate","Fofana"] },
+    first: ["Sadio","Kwame","Yaya","Emeka","Amadou","Idrissa","Tariq","Youssef","Karim","Moussa","Cheikh","Abdou","Kofi","Sekou","Femi","Malik",
+      "Hamza","Bilal","Walid","Anis","Nabil","Amine","Baraka","Juma","Kamau","Dawit","Yared","Thabo","Sipho","Tendai","Kagiso","Bongani","Fabrice","Yannick","Landry","Fiston","Chidi","Tunde","Kojo","Ebrima"],
+    last: ["Diallo","Mensah","Traore","Ndiaye","Keita","Osei","Cisse","Toure","Sarr","Kamara","Coulibaly","Doumbia","Gueye","Bakayoko","Konate","Fofana",
+      "Zerrouki","Mansouri","Tahiri","Daoudi","Barakat","Labidi","Mwangi","Otieno","Okello","Tadesse","Nyoni","Dlamini","Mokoena","Ndlovu","Sibanda","Phiri","Kayembe","Ilunga","Essomba","Atangana","Okeke","Balogun","Owusu","Tetteh"] },
   asia: { label: "Asia", flag: "🌏",
-    first: ["Takumi","Kaoru","Ritsu","Daichi","Sora","Minjae","Jisung","Hyeon","Woo-jin","Akram","Sardar","Mehdi","Arif","Rizky","Zhen","Wei"],
-    last: ["Tanaka","Morita","Hayashi","Nakamura","Fujimoto","Kang","Baek","Seo","Hwang","Azizi","Rahimi","Farhan","Wirawan","Zhang","Liu","Nakajima"] }
+    first: ["Takumi","Kaoru","Ritsu","Daichi","Sora","Minjae","Jisung","Hyeon","Woo-jin","Akram","Sardar","Mehdi","Arif","Rizky","Zhen","Wei",
+      "Haruto","Ren","Yuma","Riku","Dohyun","Jiho","Siwoo","Firas","Nawaf","Omar","Yazan","Arjun","Nikhil","Rohan","Zain","Minh","Khoa","Kawin","Bayu","Irfan","Rustam","Timur","Chao","Kai"],
+    last: ["Tanaka","Morita","Hayashi","Nakamura","Fujimoto","Kang","Baek","Seo","Hwang","Azizi","Rahimi","Farhan","Wirawan","Zhang","Liu","Nakajima",
+      "Yamada","Kimura","Okada","Ikeda","Choi","Kwon","Shin","Mansour","Faraj","Hamdan","Najjar","Verma","Menon","Thapa","Mirza","Nguyen","Tran","Panya","Santoso","Halim","Yusupov","Nazarov","Lin","Zhou"] }
 };
+// Full names that are never given: a first name and a surname mixed by chance can be the name of a real person of
+// some note, and names here stay fictional (the owner, 14 Dec 2026). Found from memory, surname by surname: the list
+// can grow and it cannot be complete. A player of a save that exists keeps his name.
+const REAL_NAMES = [
+  "Tyler Oakley", "Kyle Kendrick", "George Bancroft", "Oliver Langford", "Miles Aldridge", "Ryan Larkin", "Scott Drummond", "Ryan Drummond", "Charlie Ashcroft",
+  "George Lockhart", "Scott Harrington", "Conor Harrington", "Scott Fenwick", "Nathan Stanton", "Ryan Crowther",
+  "Leo Dubois", "Florian Rousseau", "Hugo Girard", "Remi Girard", "Alexis Lemaire", "Pierre Fontaine", "Clement Moreau", "Pierre Moreau", "Leo Marchand",
+  "Xavier Marchand", "Hugo Marchand", "Olivier Marchand", "Pierre Marchand", "Pierre Leroux", "Xavier Leroux", "Maxime Leroux", "Pierre Weiss", "Pierre Aubert",
+  "Julien Aubert", "Antoine Devaux", "Pierre Favre", "Julien Gauthier", "Pierre Gauthier", "Alexis Gauthier", "Leo Lagrange", "Jules Barbier", "Simon Dumont",
+  "Etienne Dumont", "Pierre Garnier", "Etienne Pasquier", "Pierre Guerin", "Jules Guerin", "Pierre Cordier", "Theo Willems", "Antoine Dubois", "Pierre Dubois",
+  "Simon Berger", "Pierre Maillard", "Pierre Sauvage",
+  "Matteo Ricci", "Marco Delgado", "Javier Delgado", "Sergio Herrera", "Pablo Herrera", "Andres Herrera", "Sergio Cabrera", "Santiago Cabrera", "Diego Cabrera",
+  "Javier Cabrera", "Nicolas Cabrera", "Gonzalo Cabrera", "Santiago Montoya", "Diego Montoya", "Pablo Montoya", "Javier Valdez", "Rodrigo Valdez", "Diego Reyes",
+  "Andres Reyes", "Pablo Reyes", "Nicolas Reyes", "Lorenzo Reyes", "Javier Ibarra", "Sergio Ibarra", "Alejandro Ibarra", "Diego Salazar", "Nicolas Fuentes",
+  "Javier Navarro", "Nicolas Navarro", "Alvaro Navarro", "Federico Moretti", "Davide Moretti", "Lorenzo Moretti", "Federico Ricci", "Marco Ricci", "Lorenzo Ricci",
+  "Giacomo Ricci", "Daniele Greco", "Marco Greco", "Alessandro Greco", "Diego Marino", "Rodrigo Santoro", "Alejandro Aranda", "Diego Losada", "Javier Losada",
+  "Gonzalo Losada", "Lorenzo Robledo", "Santiago Urrutia", "Andres Urrutia", "Matteo Farina", "Marco Gallo", "Davide Longo", "Alessandro Longo", "Pietro Longo",
+  "Lorenzo Bellini", "Sergio Caputo", "Rodrigo Lacerda", "Diego Macedo", "Vasilis Lekkas", "Petros Doukas",
+  "Emil Holm", "Rasmus Falk", "Sven Lindqvist", "Anders Holm", "Henrik Holm", "Gustav Holm", "Anders Dahl", "Henrik Dahl", "Jonas Dahl", "Jesper Dahl", "Magnus Dahl",
+  "Albin Dahl", "Erik Eriksen", "Mikkel Eriksen", "Jonas Eriksen", "Mads Eriksen", "Nils Eriksen", "Erik Gundersen", "Mikkel Jensen", "Erik Jensen", "Henrik Jensen",
+  "Kasper Jensen", "Jesper Jensen", "Niklas Jensen", "Lukas Jensen", "Axel Jensen", "Eirik Jensen", "Jesper Sorensen", "Erik Sorensen", "Henrik Sorensen", "Erik Bakker",
+  "Niklas Brandt", "Lars Brandt", "Marcel Vogel", "Jonas Falk", "Niklas Falk", "Niklas Hoffmann", "Nils Hoffmann", "Gustav Bergmann", "Axel Krause", "Anders Ekstrom",
+  "Axel Ekstrom", "Sven Hedlund", "Lars Wallin", "Emil Madsen", "Anders Thomsen", "Jonas Thomsen", "Tobias Thomsen", "Anders Krogh", "Finn Krogh", "Lars Haugen",
+  "Anders Haugen", "Erik Solheim",
+  "Piotr Zielinski", "Milan Jovanovic", "Filip Novak", "Marko Babic", "Filip Stankovic", "Tomas Dvorak", "Milan Babic", "Nikola Kovac", "Ivan Novak", "Nikola Petrovic",
+  "Petar Petrovic", "Zoran Petrovic", "Todor Petrovic", "Ivan Horvat", "Milan Horvat", "Adam Zielinski", "Filip Dvorak", "Milan Dvorak", "Nikola Jovanovic",
+  "Marko Jovanovic", "Ivan Jovanovic", "Zoran Jovanovic", "Piotr Kowalczyk", "Mateusz Kowalczyk", "Ivan Vukovic", "Zoran Vukovic", "Josip Vukovic", "Luka Babic",
+  "Zoran Babic", "Andrej Babic", "Ivan Sokolov", "Andrej Sokolov", "Adam Wojcik", "Marko Stankovic", "Milan Stankovic", "Ivan Stankovic", "Zoran Stankovic",
+  "Filip Kral", "Ivan Kral", "Adam Sikora", "Tomas Sikora", "Tomas Svoboda", "Adam Svoboda", "Tomas Fiala", "Ivan Fiala", "Tomas Vanek", "Milan Peric", "Matej Vidovic",
+  "Florin Lungu", "Ivan Yankov",
+  "Rafael Benitez", "Rafael Cardoso", "Bruno Cardoso", "Pedro Cardoso", "Pedro Teixeira", "Joao Teixeira", "Renan Teixeira", "Pedro Barbosa", "Lucas Barbosa",
+  "Joao Moreira", "Pedro Moreira", "Bruno Moreira", "Rafael Moreira", "Eduardo Moreira", "Joao Batista", "Bruno Correia", "Felipe Azevedo", "Matheus Peixoto",
+  "Mauro Sarmiento", "Pedro Sarmiento", "Rafael Quintero", "Gustavo Quintero", "Lucas Villalba", "Matias Escobar", "Franco Escobar", "Eduardo Escobar",
+  "Matias Palacios", "Pedro Benitez", "Gustavo Benitez", "Pedro Roldan", "Gustavo Roldan", "Felipe Arantes", "Joao Jardim", "Eduardo Pimentel", "Valentin Pimentel",
+  "Joao Vilela", "Gustavo Figueroa", "Rafael Figueroa", "Hernan Figueroa", "Lucas Rincon", "Erick Rincon", "Rafael Solano", "Aldo Osorio", "Hernan Bolanos",
+  "Yaya Toure", "Idrissa Gueye", "Abdou Diallo", "Moussa Konate", "Amadou Diallo", "Sadio Diallo", "Moussa Diallo", "Cheikh Diallo", "Kofi Mensah", "Moussa Traore",
+  "Amadou Traore", "Idrissa Traore", "Abdou Traore", "Amadou Ndiaye", "Cheikh Ndiaye", "Moussa Ndiaye", "Sekou Keita", "Cheikh Keita", "Karim Keita", "Sekou Cisse",
+  "Amadou Cisse", "Cheikh Cisse", "Amadou Toure", "Sekou Toure", "Cheikh Toure", "Moussa Toure", "Idrissa Toure", "Yannick Toure", "Cheikh Sarr", "Amadou Coulibaly",
+  "Moussa Coulibaly", "Idrissa Coulibaly", "Karim Coulibaly", "Moussa Doumbia", "Idrissa Doumbia", "Cheikh Gueye", "Moussa Gueye", "Amadou Bakayoko", "Karim Konate",
+  "Sekou Fofana", "Youssef Fofana", "Malik Fofana", "Yannick Ilunga", "Tunde Balogun",
+  "Daichi Hayashi", "Takumi Nakamura", "Riku Yamada", "Omar Faraj", "Mehdi Rahimi"
+];
 // taken (optional): full names a club already holds. No two players of one club share a full name; a surname may
 // be shared (wave 5, point 11: with 16 x 16 names and free draws, 46% of new squads held a twin). A name that is
-// taken is replaced by the next free one of the region, in an order fixed by that name and WITHOUT another draw
-// from rng, so everything generated after this player (ids, ratings, the players that follow) stays as it was.
-function genPlayerName(rng, region, taken) {
-  const r = REGIONS[region] || REGIONS[pick(rng, Object.keys(REGIONS))];
+// taken, or one of REAL_NAMES, is replaced by the next free one of the region, in an order fixed by that name and
+// WITHOUT another draw from rng, so everything generated after this player (ids, ratings, the players that follow)
+// stays as it was.
+// old (optional): the lists as they were before they grew, 16 by 16 and no name held back. For a career season
+// that began before: the goals of its scorers are stored under their names (app.js, rivalName).
+function genPlayerName(rng, region, taken, old) {
+  let r = REGIONS[region] || REGIONS[pick(rng, Object.keys(REGIONS))];
+  if (old) r = { first: r.first.slice(0, 16), last: r.last.slice(0, 16) };
   const name = pick(rng, r.first) + " " + pick(rng, r.last);
-  if (!taken || taken.indexOf(name) < 0) return name;
+  const free = n => (old || REAL_NAMES.indexOf(n) < 0) && (!taken || taken.indexOf(n) < 0);
+  if (free(name)) return name;
   const nf = r.first.length, all = nf * r.last.length, start = hashSeed(name) % all;
   for (let k = 1; k <= all; k++) {
     const i = (start + k) % all, alt = r.first[i % nf] + " " + r.last[Math.floor(i / nf)];
-    if (taken.indexOf(alt) < 0) return alt;
+    if (free(alt)) return alt;
   }
   return name; // the club holds every name of the region
 }
@@ -1340,7 +1405,7 @@ function computeTable(clubs, results) {
 }
 
 const Engine = {
-  mulberry32, hashSeed, pick, genPlayerName, REGIONS,
+  mulberry32, hashSeed, pick, genPlayerName, REGIONS, REAL_NAMES,
   POSITIONS, PLAYSTYLES, stylesFor, ROLES, rolesFor, baseStats, calcOVR,
   createMatch, simulateMatch, winProbs, makeWorld, computeTable, decisionOdds,
   REGION_LEAGUES, genStarterClubs,

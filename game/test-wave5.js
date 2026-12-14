@@ -702,7 +702,7 @@ function reader(answer) {
     check('#11 two players of a squad may still share a surname', withSiblings > 600, withSiblings + ' squads with a shared surname');
     // nothing else about a squad changes: same players in the same order, only a twin's name differs
     const cmp = p.run('(() => { let same = 0, renamed = 0, other = 0; for (let i = 0; i < 150; i++) { const region = Object.keys(E.REGIONS)[i % 8], seed = E.hashSeed(region + ":w5:" + i); const now = mlGenSquad(E.mulberry32(seed), region, 62); const rng = E.mulberry32(seed), old = []; const mk = (b, n, lo, hi) => { for (let k = 0; k < n; k++) old.push(mlGenPlayer(rng, region, b, Math.round(62 + lo + rng() * (hi - lo)), [])); }; mk("GK", 2, -4, 3); mk("DF", 6, -5, 5); mk("MF", 6, -5, 5); mk("FW", 4, -5, 6); now.forEach((q, k) => { const o = old[k]; if (q.id !== o.id || q.ovr !== o.ovr || q.age !== o.age || q.rpos !== o.rpos || q.pot !== o.pot) other++; else if (q.name !== o.name) renamed++; else same++; }); } return [same, renamed, other]; })()');
-    check('#11 a squad is the same squad as before, but for the names of twins', cmp[2] === 0 && cmp[1] > 20 && cmp[0] > 2400, cmp[0] + ' unchanged, ' + cmp[1] + ' renamed, ' + cmp[2] + ' otherwise different');
+    check('#11 a squad is the same squad as before, but for the names of twins', cmp[2] === 0 && cmp[1] > 5 && cmp[0] > 2400, cmp[0] + ' unchanged, ' + cmp[1] + ' renamed, ' + cmp[2] + ' otherwise different');
     // a newcomer (pack, youth, gift) does not take the name of a player of the squad
     const fresh = p.run('(() => { const nat = mlGenPlayer(E.mulberry32(5), M.region, "MF", 70, []); const keep = M.squad[0].name; M.squad[0].name = nat.name; const got = mlGenPlayer(E.mulberry32(5), M.region, "MF", 70); M.squad[0].name = keep; return [nat.name, got.name, nat.id === got.id && nat.ovr === got.ovr && nat.age === got.age]; })()');
     check('#11 a newcomer does not take the name of a player of the squad, and is otherwise the same player', fresh[0] !== fresh[1] && fresh[2] === true, fresh.join(' / '));
@@ -730,6 +730,81 @@ function reader(answer) {
     const q = makePage(); q.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); save()');
     const riv = q.run('(() => { let found = 0, bad = 0; for (let i = 0; i < 40000 && found < 3; i++) { S.seed = "w5r" + i; const nat = [0, 1, 2].map(s => E.genPlayerName(E.mulberry32(E.hashSeed(S.seed + ":t" + S.tier + ":c7:f" + s)))); if (new Set(nat).size < 3) { found++; const got = [0, 1, 2].map(s => rivalName(7, s)); if (new Set(got).size < 3) bad++; } } return [found, bad]; })()');
     check('#11 the three named rivals of a club never share a full name', riv[0] >= 1 && riv[1] === 0, riv[0] + ' clubs where the plain draw gives a twin, ' + riv[1] + ' still with one');
+  }
+
+  /* ============================== 11, second half. more names, and no name of a real person ==============================
+     The owner (9 Dec 2026): more names for each region. Shown and agreed 14 Dec: 40 first names and 40 surnames
+     where there were 16 and 16. The same day: a first name and a surname mixed by chance can be the name of a real
+     person of some note. Such a name is never given to a new player (E.REAL_NAMES: a list that can grow and cannot
+     be complete), and a player of a save that exists keeps his name. That holds for the rival scorers of a career
+     too: their goals are stored under their names, so a season that began before keeps the names it had. */
+  {
+    const E = require('./engine.js');
+    const regions = Object.keys(E.REGIONS), R = r => E.REGIONS[r], real = E.REAL_NAMES || [];
+    const before = l => l.slice(0, 16), longest = (f, l) => Math.max(...f.map(n => n.length)) + 1 + Math.max(...l.map(n => n.length));
+    const inLists = (n, r, cut) => { const [f, l] = n.split(' '); return (cut ? before(R(r).first) : R(r).first).includes(f) && (cut ? before(R(r).last) : R(r).last).includes(l); };
+    // the lists
+    const short = regions.filter(r => R(r).first.length < 40 || R(r).last.length < 40);
+    check('#11 every region offers at least 40 first names and 40 surnames', regions.length === 8 && short.length === 0, short.join(', '));
+    const twice = regions.filter(r => [R(r).first, R(r).last].some(l => new Set(l).size < l.length));
+    check('#11 no name stands twice in a list', twice.length === 0, twice.join(', '));
+    const odd = [].concat(...regions.map(r => R(r).first.concat(R(r).last))).filter(n => !/^[A-Z][A-Za-z-]*$/.test(n));
+    check('#11 every name is one plain word (a full name is cut at its space, and it goes into the page as it is)', odd.length === 0, odd.join(', '));
+    const cap = Math.max(...regions.map(r => longest(before(R(r).first), before(R(r).last))));
+    const longer = regions.filter(r => longest(R(r).first, R(r).last) > cap);
+    check('#11 no full name is longer than the longest name of before', longer.length === 0, longer.join(', ') + ' (the longest before had ' + cap + ' letters)');
+    // a season that began before the lists grew reads the 16 names of before by their place in the list
+    const sixteen = E.hashSeed(regions.map(r => before(R(r).first).join('|') + '/' + before(R(r).last).join('|')).join(';'));
+    check('#11 the first 16 names of every list are the 16 of before, each in its place', sixteen === 808603409, 'the lists of before read 808603409, these read ' + sixteen);
+
+    // dice that land exactly on one name: the two draws of a name are the first name, then the surname
+    const dice = (r, i, j, n) => { const seq = [(i + 0.5) / (n || R(r).first.length), (j + 0.5) / (n || R(r).last.length)]; let k = 0; const rng = () => seq[k++]; rng.used = () => k; return rng; };
+    const place = n => { const [f, l] = n.split(' '); for (const r of regions) { const i = R(r).first.indexOf(f), j = R(r).last.indexOf(l); if (i >= 0 && j >= 0) return [r, i, j]; } return null; };
+    const plain = regions.map(r => { const top = R(r).last.length - 1; for (let i = 0; i <= top && i < R(r).first.length; i++) { const n = R(r).first[i] + ' ' + R(r).last[top - i]; if (!real.includes(n)) return [n, E.genPlayerName(dice(r, i, top - i), r)]; } return ['none', '']; });
+    check('#11 the dice of this check land on the name they aim at', plain.every(x => x[0] === x[1]), plain.filter(x => x[0] !== x[1]).map(x => x.join(' gave ')).join(', '));
+    // a name of a real person
+    const shown = ['Yaya Toure', 'Idrissa Gueye', 'Abdou Diallo', 'Moussa Konate', 'Piotr Zielinski', 'Milan Jovanovic', 'Filip Novak', 'Marko Babic', 'Filip Stankovic', 'Tomas Dvorak', 'Milan Babic', 'Leo Dubois', 'Emil Holm', 'Rasmus Falk', 'Matteo Ricci', 'Rafael Benitez'];
+    check('#11 the 16 names shown to the owner on 14 Dec are on the list of names that are never given', shown.every(n => real.includes(n)), shown.filter(n => !real.includes(n)).join(', '));
+    const dead = real.filter(n => !place(n));
+    check('#11 every name on that list is one the lists can form (a misspelt one would hold nothing back)', real.length >= 16 && dead.length === 0 && new Set(real).size === real.length, dead.join(', '));
+    const given = real.filter(place).map(n => { const [r, i, j] = place(n), rng = dice(r, i, j); return [n, E.genPlayerName(rng, r), rng.used(), r]; });
+    const stillReal = given.filter(g => g[1] === g[0] || real.includes(g[1]) || !inLists(g[1], g[3]));
+    check('#11 dice that land on such a name give another name of the same region instead', given.length >= 16 && stillReal.length === 0, stillReal.map(g => g[0] + ' gave ' + g[1]).join(', '));
+    check('#11 and that costs no further draw, so the players that follow stay who they were', given.length >= 16 && given.every(g => g[2] === 2));
+    const twinToo = shown.map(n => { const [r, i, j] = place(n) || [regions[0], 0, 0], other = E.genPlayerName(dice(r, i, j), r); return [n, other, E.genPlayerName(dice(r, i, j), r, [other])]; });
+    check('#11 when the other name is taken as well, the next one is neither taken nor such a name', twinToo.every(t => t[2] !== t[0] && t[2] !== t[1] && !real.includes(t[2])), twinToo.map(t => t.join(' / ')).join(', '));
+    // the walk to the next free name: every name of a region is taken but the held ones and one more
+    const stepOver = regions.map(r => {
+      const all = []; for (const f of R(r).first) for (const l of R(r).last) all.push(f + ' ' + l);
+      const free = all.filter(n => !real.includes(n)), last = free[Math.floor(free.length / 2)];
+      return [last, E.genPlayerName(dice(r, 0, 0), r, free.filter(n => n !== last)), all.length - free.length];
+    });
+    check('#11 the walk to the next free name steps over such names too', stepOver.every(s => s[0] === s[1]) && stepOver.some(s => s[2] > 0), stepOver.map(s => s[0] + ' / ' + s[1] + ' / ' + s[2] + ' held').join(', '));
+
+    // a player of a save keeps his name: the club mode opens a save without renaming anyone
+    const p = makePage(); p.run('ML.enter()'); p.tick(); if (p.has('#mlgo')) { p.press('#mlgo'); p.press('[data-wleg]', 3); }
+    const kept = p.run('(() => { M.squad[0].name = ' + JSON.stringify(shown[0]) + '; mlSave(); const id = M.squad[0].id; M = null; mlLoad(); return [M.squad.length, (M.squad.find(q => q.id === id) || {}).name]; })()');
+    check('#11 a player of a save that carries such a name keeps it when the save is opened', kept[0] >= 18 && kept[1] === shown[0], JSON.stringify(kept));
+    const pool = p.run('(() => { const keep = M.seed, out = []; for (let i = 0; i < 400; i++) { M.seed = "w5n" + i; out.push(...mlMarketPool().map(q => q.name), ...mlWelcomeLegends().map(q => q.name)); } M.seed = keep; return out; })()');
+    const wide = pool.filter(n => !inLists(n, p.run('M.region'), true)).length;
+    check('#11 no player of 400 markets and 400 welcomes carries such a name, and they come from the whole lists', pool.length > 3000 && !pool.some(n => real.includes(n)) && wide > pool.length / 2, pool.filter(n => real.includes(n)).slice(0, 5).join(', ') + ' :: ' + wide + ' of ' + pool.length + ' outside the 16 of before');
+
+    // the career
+    const q = makePage(); q.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); S.seed = "w5old"; save()');
+    const rivals = () => q.run('(() => { const out = []; for (let c = 1; c < 10; c++) for (let s = 0; s < 3; s++) out.push(rivalName(c, s)); return out; })()');
+    const anyRegion = (n, cut) => regions.some(r => inLists(n, r, cut));
+    const fresh = rivals();
+    check('#11 a new career draws the names of its rival scorers from the whole lists', fresh.length === 27 && fresh.every(n => anyRegion(n)) && fresh.some(n => !anyRegion(n, true)) && !fresh.some(n => real.includes(n)), fresh.join(', '));
+    // a career saved before the lists grew carries no mark of the new names
+    q.run('delete S.fullNames; save()');
+    const old = rivals(), oldHash = E.hashSeed(old.join('|'));
+    check('#11 a season that began before the lists grew keeps the names its scorers had', old.length === 27 && old.every(n => anyRegion(n, true)) && oldHash === 2321392774, 'before: 2321392774, now: ' + oldHash + ' :: ' + old.filter(n => !anyRegion(n, true)).join(', '));
+    const heldBefore = shown.map(n => { const [r, i, j] = place(n) || [regions[0], 0, 0]; return [n, i < 16 && j < 16 ? E.genPlayerName(dice(r, i, j, 16), r, [], true) : n]; });
+    check('#11 in such a season even a scorer with the name of a real person keeps it (he is in the save under it)', heldBefore.every(h => h[0] === h[1]), heldBefore.filter(h => h[0] !== h[1]).map(h => h.join(' gave ')).join(', '));
+    const twinBefore = regions.map(r => { const n = R(r).first[3] + ' ' + R(r).last[5]; return [n, E.genPlayerName(dice(r, 3, 5, 16), r, [n], true), r]; });
+    check('#11 and a twin among them still gets the next free name of the 16 by 16 of before', twinBefore.every(t => t[1] !== t[0] && inLists(t[1], t[2], true)), twinBefore.map(t => t[0] + ' / ' + t[1]).join(', '));
+    const next = q.run('(() => { const was = S.season; startNewSeason(); return [was, S.season, S.fullNames === true, Object.keys(S.scorers).length]; })()');
+    check('#11 the season after it starts with the whole lists', next[1] === next[0] + 1 && next[2] === true && next[3] === 0 && rivals().some(n => !anyRegion(n, true)), JSON.stringify(next));
   }
 
   /* ============================== 1. the server is kept awake ==============================
