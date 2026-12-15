@@ -84,7 +84,8 @@ Small:
 - The app on a real phone. No APK was built: there is no Java or Gradle in the workspace, and a build needs a build
   number named by the owner.
 - Sign-in, cloud saves, redeem codes, gifts and the owner panel against the live server. Only signed-out reads were
-  made (10, 11 and 14 Dec 2026): they answered, and the lists were empty.
+  made. On 15 Dec 2026 the fixed game opened Ghost PvP, Rankings, Notices and Gifts against the live server: every
+  read answered (HTTP 200), every list was empty, and each screen said so in plain words.
 - The workflow on GitHub itself. Its script was run in the suite against a stand-in for `curl`, and once by hand
   against the live server (14 Dec 2026, 23:57 UTC: three reads, HTTP 200).
 - Later seasons of both modes, Friend Match on two phones, goalkeeper and defender careers, 2D Live and the 3D

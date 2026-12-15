@@ -114,7 +114,7 @@
         "task": "The one-time cloud tasks of docs/V14-RELEASE-CHECKLIST.md",
         "how": "Redirect URLs, game/supabase/leaderboard.sql, the verify-owner function with OWNER_KEY_HASH, make yourself admin, revoke the old GitHub PAT",
         "why": "Sign-in, Rankings, Ghost PvP and the admin console depend on them",
-        "state": "not confirmed in the repository. Seen from outside on 10 Dec 2026: the reads behind Rankings and Ghost PvP answer (HTTP 200, empty lists). Sign-in, saving and the admin console were not tried."
+        "state": "Not confirmed in the repository. Seen from outside on 15 Dec 2026, signed out: the reads behind Rankings, Ghost PvP, Gifts and Notices answer (HTTP 200, empty lists), so game/supabase/leaderboard.sql is installed. Sign-in, saving, codes and the admin console were not tried."
       }
     ]
   },
