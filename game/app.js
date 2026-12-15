@@ -4117,7 +4117,7 @@ function newsInboxScreen() {
           <span style="font-size:1.05rem">⟳</span>
           <span class="sub" style="font-size:.72rem">Refresh</span>
         </button>
-        <span class="badge gold" style="font-size:.72rem">v1.6 (Preview 17)</span>
+        <span class="badge gold" style="font-size:.72rem">v1.6 (Preview 18)</span>
       </div>
     </div>
     ${inboxGifts.length ? `
@@ -4135,16 +4135,15 @@ function newsInboxScreen() {
         </div>`).join("")}
     </div>` : ""}
     <div class="panel" style="border:1px solid var(--gold);background:rgba(255,215,94,.05)">
-      <div class="kv"><span style="color:var(--gold);font-weight:800;font-size:.9rem">⚡ WHAT'S NEW IN LATEST PATCH</span><span class="sub">Preview 17 · v1.6</span></div>
+      <div class="kv"><span style="color:var(--gold);font-weight:800;font-size:.9rem">⚡ WHAT'S NEW IN LATEST PATCH</span><span class="sub">Preview 18 · v1.6</span></div>
       <ul style="margin:8px 0 0;padding-left:18px;line-height:1.5;font-size:.82rem;color:var(--sub)">
-        <li><b style="color:var(--text)">⏸️ Pause, Tactics Drawer & Half-Time:</b> Pause mid-match to change roles, take a real half-time team talk, and see extra time plus interactive penalty shootouts in cup ties.</li>
-        <li><b style="color:var(--text)">🎬 Key Highlights:</b> Skip replays live, then watch a post-match highlight reel of the chances that mattered.</li>
-        <li><b style="color:var(--text)">🛡️ Defender & Midfield Decisions:</b> Tackle, jockey, step up or drop off — with the exact odds shown before every duel, verified by tests.</li>
-        <li><b style="color:var(--text)">📈 Training Engine, AUTO vs MAX:</b> Published XP formula, real week costs and ETAs per skill; AUTO spreads growth, MAX pushes your archetype.</li>
-        <li><b style="color:var(--text)">🏅 MOTM + Awards Gala:</b> Man of the Match from the real match log, plus end-of-season MVP, club Golden Boot, Best XI and Manager of the Season.</li>
-        <li><b style="color:var(--text)">💰 Economy Ledger, Club Hub & Dossier:</b> One auditable GP/LC ledger, matchday caps, four upgradable club trees, and a scouting dossier on any club.</li>
-        <li><b style="color:var(--text)">🎮 AI Divisions:</b> A D10 → D1 side ladder — 10 matches a phase, 7 wins to climb, checkpoint rewards, true odds every match.</li>
-        <li><b style="color:var(--text)">☁️ Cloud Auto-Sync + Security:</b> Every finished match backs itself up (offline-queued, retried), and the cloud now enforces select-only access for players. Install straight over your old build — your saves stay.</li>
+        <li><b style="color:var(--text)">📡 Online screens that answer:</b> Ghost PvP, Rankings, Notices and Gifts say so when the server cannot be reached and offer a retry. No blank screen, no endless loading.</li>
+        <li><b style="color:var(--text)">⏱️ Tidier matches:</b> The speed buttons stand on one line, the scoreboard shows both names with the minute in gold, and the rewards stay in their columns.</li>
+        <li><b style="color:var(--text)">📊 A real league table:</b> Played, won, drawn, lost, goal difference and points for every club. Tap a club's name for its information.</li>
+        <li><b style="color:var(--text)">👥 No more name twins:</b> No two players of a club share a full name, and every region has 40 first names and 40 surnames.</li>
+        <li><b style="color:var(--text)">🪙 Coin packs marked SOON:</b> The priced packs stay listed and give no coins until real payment exists.</li>
+        <li><b style="color:var(--text)">🔎 Easier to read and press:</b> Larger odds and position names, bigger filter and top bar buttons, and plain words where programmer's words stood.</li>
+        <li><b style="color:var(--text)">🎯 Numbers that add up:</b> The three odds of a match add up to 100, and the AI Divisions bar shows matches played. Install straight over your old build. Your saves stay.</li>
       </ul>
     </div>
     <div class="panel"><h2>📢 Server Announcements</h2>
