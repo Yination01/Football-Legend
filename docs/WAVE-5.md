@@ -99,6 +99,9 @@ Small:
 - Skills still says "ETA".
 - The three mentalities at half time sit two and one.
 - The Notices and Gifts reads have no time limit (point 3 gave one to Rankings and Ghost PvP).
+- Manager tags in a league table (`mlManagerOf` in `ml.js`): a club gets a tag when its hash is a multiple of 3, and
+  the tag is that hash modulo 24, so only 8 of the 24 tags can ever appear, and two clubs of one table can carry
+  the same tag.
 - The goals of the career's rival scorers are stored under their names (`S.scorers`). A rival who carries the
   player's own name adds his goals to the player's.
 - `docs/GAME-SPEC.md`, `docs/BUILD.md` and the release checklists were not read against the code in this round.
