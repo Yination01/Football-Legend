@@ -19,6 +19,15 @@
   - **Leaderboard seasons** — monthly snapshots + auto-gifts for top 3 (admin "Close season").
   - Fixed `app/copy-game.js` source path (`../game`).
 
+- **v1.6 (in code, unreleased): Wave 5, the owner's 20 points (December 2026):**
+  - **Broken things:** Ghost PvP no longer asks the server in a loop when a read fails; Rankings says when it cannot be reached; the priced coin packs no longer pay out for free and are marked SOON until real payment exists; the five speed buttons of a match share one line.
+  - **Reading and layout:** the club scoreboard, the rewards after a match, the top bar with coins, a league table with P, W, D, L, the club menu under the match preview, the welcome sheet, Settings, the half-time window, small text and small controls, plain words where programmer words stood, the divisions bar, the calendar.
+  - **Odds:** the three shown odds of a match add up to 100 (rounding only, `test-fairness.js` green).
+  - **Names:** no two players of a club with the same full name; 40 first names and 40 surnames for each region (16 and 16 before); names of real people are held back (`REAL_NAMES` in `engine.js`); saves keep their names.
+  - **Server:** `.github/workflows/keep-awake.yml` makes three small reads twice a day so that the free Supabase project is not paused.
+  - New suite `game/test-wave5.js` (228 checks): it loads the game whole into a stand-in page, draws the screens, presses their buttons and reads the result.
+  - Record of the round and what is not verified: `docs/WAVE-5.md`.
+
 - **v1.6 (in code, unreleased) — Master Plan Wave 4 (final):**
   - **#18 Supabase RLS fix + auto-sync** — the `profiles` owner-update policy no longer references its own table (it raised `42P17 infinite recursion`, so every owner profile write failed); anon/authenticated are **select-only at the privilege level** (writes only through the validated `sync-save`/service-role path), and the migration ships the two verification queries the owner runs.
   - **Auto-push after every finished match** — debounced into one upload per match, queued in `localStorage` when offline or when the app is killed, retried with bounded backoff, flushed on the next session / sign-in / coming back online / leaving the app. The queue holds modes + timestamps only, never a copy of a save.

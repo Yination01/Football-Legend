@@ -10,6 +10,14 @@ These are project rules and laws for AI agents and maintainers working on Footba
 4. **Never Start a Build Without a Human-Named Build Number**: When dispatching GitHub Actions APK workflows, the build number must be explicitly provided.
 5. **Never Claim Done Without Running Audits**: Always run `npm run test:all` and ensure 0 failures across all test suites before completing work.
 
+## Owner Decisions That Stand (December 2026)
+
+Decided by the owner in the fix round of December 2026 (`docs/WAVE-5.md`). They hold until the owner says otherwise.
+
+1. **A control that does not work says so.** A feature that is shown and cannot be used yet is marked as coming soon and carries no button that pretends to work. The priced coin packs give no coins until real payment exists.
+2. **Names.** No two players of one club share a full name. A shared surname is allowed. A name of a real person is never given to a new player (`REAL_NAMES` in `game/engine.js`). A player of a save keeps his name.
+3. **The server is kept awake.** `.github/workflows/keep-awake.yml` stays, and it may only read.
+
 ## Project Structure
 
 ```

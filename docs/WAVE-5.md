@@ -1,0 +1,112 @@
+# Wave 5: the owner's 20 points (December 2026)
+
+State on 14 Dec 2026: all of this is on the branch `arena/fixes-football-legend`. It is NOT on `main`, so it is
+not in the live web game and not in any app build. Nothing was published and no build was started.
+
+This file is the record of the round: what was found, what the owner chose, what changed, what is not verified.
+The lessons for the next person are in `docs/DEV-NOTES.md`, "Wave 5 notes".
+
+## How the round went
+
+1. 9 Dec: a first look at the web game as a player on a phone-size screen (320 to 430 px wide), next to what the
+   owner's phone had shown. 20 points went on a list.
+2. The owner answered a questionnaire (below) and asked for all 20, the broken ones first.
+3. Each point: a failing check first, then the fix, then mutants (the real code broken on purpose, the new check
+   must catch it), the whole suite, one small commit.
+
+## The owner's choices
+
+| When | Question | Choice |
+|---|---|---|
+| 9 Dec | Which points | All 20, the broken ones first. |
+| 9 Dec | The server that had no address | The owner restores the Supabase project. Then a free scheduled request keeps it awake. |
+| 9 Dec | Coin packs that paid out for free | No coins from the price buttons until real payment exists. The packs stay on the page, marked as coming soon. The same mark for any other control that is shown and does not work. |
+| 9 Dec | The same name twice in a club | No two players of one club with the same full name. More names for each region. A shared surname stays allowed (brothers). |
+| 14 Dec | The new names | The list as shown: 24 more first names and 24 more surnames for each region. |
+| 14 Dec | Names of real people | Never form such a name again for a new player. A player of a save keeps his name. |
+| 14 Dec | The check that failed by chance | Make it steady: 12 tries. Only the check changes, not the game. |
+
+## The 20 points
+
+Broken:
+
+| # | Found | Now | Where |
+|---|---|---|---|
+| 1 | The server had no address: a free Supabase project is paused when it is not used. Ghost PvP, Rankings, Notices, Gifts, sign-in and cloud saves reached nothing. | The owner restored it. `.github/workflows/keep-awake.yml` makes three small reads twice a day, the ones the game makes signed out. A red run means the server did not answer. | workflow |
+| 2 | Ghost PvP asked the server again each time a read failed: 782 to 1,099 requests in 3 s, a blank screen, Main Menu dead. | It asks once. After a failed read it says so and offers to try again. A failed refresh keeps the clubs already shown. | `app.js`, `cloud.js` |
+| 3 | Rankings stayed on "Loading" for ever when the read failed. | It says it could not be reached and shows a retry. A read gives up after 12 s (`timedFetch`). | `app.js`, `cloud.js` |
+| 4 | The three priced coin packs paid out for free and without limit (five presses: 10 to 3,260 LC). The server then refuses the save. | The packs stay listed, marked SOON, with no button and no money price. | `app.js`, `style.css` |
+| 5 | The five speed buttons of a match were stacked, 294 px high. | One line from 360 to 430 px in both modes. At 320 px the club match takes two lines. | `style.css` |
+
+Hard to read or use:
+
+| # | Found | Now | Where |
+|---|---|---|---|
+| 6 | The club scoreboard read "CLA0 - 0LEG". | Name, score, name with room between them, and the minute in gold. Also for division, event and Friend matches. | `ml.js`, `app.js`, `style.css` |
+| 7 | The rewards after a match ran out of their columns ("XP (LEVEL UP! +n SP)"). | The label is "XP". A level up has its own line. | `app.js`, `style.css` |
+| 8 | The coin chips slid over the name of the game in the top bar. | The name stands on two lines where coins are shown. No overlap from 320 to 430 px, up to 1,253,000 GP. | `app.js`, `ml.js`, `style.css` |
+| 9 | The club's league table was a list of rows with an INFO button and no played, won, drawn, lost. | A table: #, Club, P, W, D, L, GD, Pts. A club's name opens its information. The INFO button is gone. | `ml.js`, `style.css` |
+| 10 | The club's match preview had no menu and no way back on the screen. | It ends with the club menu. | `ml.js` |
+| 11 | 16 first names and 16 surnames for a region, drawn freely: 46 of 100 new squads held two players with the same full name. | No two players of a club share a full name. 40 first names and 40 surnames for each region. Names of real people are held back (`REAL_NAMES`). | `engine.js`, `ml.js`, `app.js` |
+| 12 | The welcome sheet let the menu show through, and on a short screen its title and button were cut. | It is opaque and it scrolls. | `app.js`, `style.css` |
+| 13 | Settings: an unstyled code box, an empty "Danger zone", buttons off centre. | Styled code boxes. "Danger zone" only with a save. An empty "Settings" panel is gone too. The way back is centred. | `app.js`, `style.css` |
+| 14 | Club half time: 11 px words at the top of tall boxes. | 13.6 px, in the middle. | `ml.js`, `style.css` |
+
+Small:
+
+| # | Found | Now | Where |
+|---|---|---|---|
+| 15, 16 | Odds 9.9 px, position names 9.3 px, news filters 28 px high, top-bar buttons 31 px, the drawer's cross 30 by 25 px. | Odds and position names 11.5 px. Filters and top-bar buttons 36 px. The cross 44 by 44 px. | `style.css`, `app.js` |
+| 17 | Programmer's words on a player's screen ("Engine.ECON.PACKS", "unit-tested", "threshold 1.6"). | Plain words. Every number is still the engine's. | `app.js`, `ml.js` |
+| 18 | The AI Divisions bar was all red at 0 of 10 and 57% green after four defeats. | A quiet track. The bar shows matches played of 10, as its label says. | `ml.js`, `style.css` |
+| 19 | The three odds of a match added up to 99 or 101 in 25 of 90 fixtures. | They add up to 100. Only the rounding of what is shown changed. | `engine.js` |
+| 20 | Calendar: the status of a cup row ran 5 to 20 px out of its band. `docs/project-status.json` was of 5 Sep. | The status stays in its band (and reads "eliminated" without a dash before it). The status file is brought up to date. | `app.js`, `style.css`, `docs/` |
+
+## What a player or the owner may not expect
+
+- Point 9: the INFO button is gone. Press a club's name.
+- Point 8: the name of the game stands on two lines next to the coins.
+- Point 13: the empty "Settings" panel was removed.
+- Point 17: the Skills screen said the age curve "peaks 18 to 23". The engine gives most at 17, and the screen says so now.
+- Point 18: the divisions bar shows matches played, not a share of wins.
+- Point 19: the rounding of the shown odds changed in `engine.js`. No probability changed. `game/test-fairness.js` passes.
+- Point 11: saves that exist keep their players and their names, twins included. In a career that is in the middle
+  of a season, the rival scorers keep their names until the next season starts. In a club that exists, this week's
+  market and an open welcome pick show the same players (ratings and prices) under other names.
+- Point 11: `REAL_NAMES` holds 310 full names found from memory, not looked up one by one. 178 of them could come out
+  of the lists of before. It is not complete and cannot be: any mix of real first names and real surnames gives the
+  name of some real person now and then.
+- Point 1: the workflow runs only once it is on `main`. GitHub switches a schedule off after 60 days without
+  activity in the repository, and writes an email first.
+
+## Not verified
+
+- The app on a real phone. No APK was built: there is no Java or Gradle in the workspace, and a build needs a build
+  number named by the owner.
+- Sign-in, cloud saves, redeem codes, gifts and the owner panel against the live server. Only signed-out reads were
+  made (10, 11 and 14 Dec 2026): they answered, and the lists were empty.
+- The workflow on GitHub itself. Its script was run in the suite against a stand-in for `curl`, and once by hand
+  against the live server (14 Dec 2026, 23:57 UTC: three reads, HTTP 200).
+- Later seasons of both modes, Friend Match on two phones, goalkeeper and defender careers, 2D Live and the 3D
+  scenes, tablets, landscape, iPhone, `game/admin/`.
+
+## Seen and not changed (for the next list)
+
+- Sizes: card chips 9.3 px, attribute labels 9.9 px, badges 10.4 px, the Commentary and 2D Live buttons 33 px high,
+  the squad sort box 24 px high.
+- Small words at the top of tall boxes in Friend Match setup and the Rankings season chips (as point 14 was).
+- Fixtures: the same opponent on two matchdays in a row, 40 of 1,080 club matchdays over six worlds.
+- Skills still says "ETA".
+- The three mentalities at half time sit two and one.
+- The Notices and Gifts reads have no time limit (point 3 gave one to Rankings and Ghost PvP).
+- The goals of the career's rival scorers are stored under their names (`S.scorers`). A rival who carries the
+  player's own name adds his goals to the player's.
+- `docs/GAME-SPEC.md`, `docs/BUILD.md` and the release checklists were not read against the code in this round.
+
+## How it was checked
+
+- `game/test-wave5.js`: a new suite that runs the screens. It loads `engine.js`, `cloud.js`, `app.js` and `ml.js`
+  whole into a stand-in page, draws a screen, presses its buttons and reads the result.
+- Mutants: for every point the real code was broken on purpose, one place at a time, and the new checks had to fail.
+- `npm run test:all` green before every commit. `node game/test-fairness.js` green.
+- Before and after pictures and measurements in a real browser at 320, 360, 390, 412 and 430 px.

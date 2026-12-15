@@ -180,3 +180,100 @@ Hard-won knowledge from development. Check this before repeating an approach.
   squad, fixtures) is built from `Date.now()`, and any assertion that counts events (MOTM tally,
   scorers) will flake across runs.
 
+
+## Wave 5 notes (December 2026: the owner's 20 points)
+
+The record of the round is `docs/WAVE-5.md`. What follows is what the next person needs before touching the same places.
+
+### Keep the server awake
+
+- **What happened.** The server is a free Supabase project. Supabase pauses a free project that shows too little
+  database activity over 7 days. A paused project has no address at all: on 9 Dec 2026 the host of `FL_CLOUD_URL`
+  did not resolve, and every read of the game failed. The owner restored it in the Supabase dashboard.
+- **What keeps it awake.** `.github/workflows/keep-awake.yml`, twice a day (05:17 and 17:17 UTC) and by hand
+  (Actions, "Keep the game server awake", Run workflow). It reads the address and the public key out of
+  `game/cloud.js` and makes three small reads (`seasons`, `events`, `broadcasts`, one row each), the ones the game
+  makes signed out. It writes nothing, builds nothing, and holds no address, key or secret of its own.
+- **It runs only from `main`.** GitHub starts a schedule only for the workflow file on the default branch.
+- **A red run means the server did not answer.** GitHub then writes to the owner. If the project is paused:
+  Supabase dashboard, the project, "Resume project" (Supabase's page of September 2026 says this is possible for up
+  to 1 year after the pause). Supabase also sends an email about a week before it pauses a project.
+- **Limits.** GitHub switches a schedule off after 60 days without any activity in the repository (it sends an email
+  first; the workflow is switched on again on its page under Actions). A scheduled run can start late or be dropped,
+  which is why there are two a day. Nobody has measured how few requests Supabase accepts as "enough": its page
+  says "typically a few user requests to the database each day".
+- **Checks.** `test-wave5.js`, block 1, takes the lines of the workflow's `run:` block and runs them with `bash`
+  against a stand-in `curl` (awake, key refused, error, no answer, no address, cloud switched off).
+  `.audit/suite.cjs` checks every workflow `run:` block with `bash -n`.
+
+### The suite that runs the screens (`game/test-wave5.js`)
+
+- It loads `engine.js`, `cloud.js`, `app.js` and `ml.js` whole into `vm` with a stand-in page. No browser, no
+  dependency. `makePage()` gives `show`, `press(sel, i)`, `has`, `all`, `buttons`, `text`, `html`, `run`, `tick`,
+  `advance`, `settle`, `store`. Selectors: `#id`, `.class`, `[data-x]` only. The head of the file explains the rest.
+- `reader(fn)` is a counted stand-in for one read of the server. It stops answering after 25 asks, so a screen that
+  asks in a loop fails a check and does not hang the suite. Every stand-in read must go through it.
+- `styleOf(chain, width)` reads the cascade of `style.css` for an element and its ancestors at a screen width. It
+  is how a check says "this button is as wide as its label at 360 px" without a browser.
+- Timers queued while the scripts load are dropped. `p.tick()` runs what a screen queued.
+- **The page's club is new on every run.** A check must not take a drawn name or a drawn club for free. One did
+  ("a player who is in the squad already keeps his name when he is drawn again") and failed in 2 of 17 runs, when
+  the squad already held that name. Draw until the thing you need is true, or set it.
+- **After any edit of `app.js`, `engine.js`, `ml.js`, `cloud.js` or `style.css` run `node scripts/sync-assets.js`**
+  and delete the stamped set it replaced. The "twins:" checks compare the stamped copies byte for byte with the
+  plain files, and `index.html` loads only the stamped ones: a browser shows the old code until then.
+- `.audit/suite.cjs` names every suite by hand. A new `game/test-*.js` does not run until it is added there.
+- `game/test-wave3.js` pins source text: #13 wants `data-dossier="${t.i}" data-host="table"` in `ml.js` (so the
+  table helper `mlLeagueTable` calls its row `t`), #17 pins the man of the match line.
+- **Totals change from run to run.** `test-ml.js` counted 364, 366 and 368 in eight runs of the same code, and so
+  the total of `npm run test:all` moves by a few. Judge by failures.
+- **`( npm run test:all | tail ) && git commit` does not stop on a red suite**: the exit code of a pipe is the last
+  command's. Run the suite alone and read its exit code.
+- **`test-ml-ct.js` was flaky**: "strong club wins CT within 6 attempts" failed in 22 of 1,757 measured runs, and in
+  5 of 200 on `main`. It has 12 tries now. In those 1,757 runs the club never needed more than 11.
+- **Mutants.** Break one place of the real code, run the suite, see a check about the behaviour fail, put the file
+  back from a copy (never from git). A mutant changes the plain file and not its stamped twin, so the "twins:"
+  checks fail for every mutant: they do not count as a kill. Read which check failed: a mutant can be caught by a
+  check of another point.
+
+### Names (point 11)
+
+- `E.genPlayerName(rng, region, taken, old)`. `taken`: the full names a club already holds. A name that is taken, or
+  one of `E.REAL_NAMES`, is replaced by the next free name of the region WITHOUT another draw from `rng`, so the
+  ids, ratings and players generated after it stay what they were. `mlGenPlayer(rng, region, bucket, ovr, taken)`
+  passes the squad's names by default (`mlSquadNames`).
+- **Adding names.** Append after what is there. One plain word each (`A-Z`, `a-z`, `-`): the loaned eleven cuts a
+  full name at its space, and a name goes into the page as it is. No full name longer than the longest of before.
+  Several countries in a region, none favoured. Then go through the new surnames for names of real people and add
+  them to `REAL_NAMES`. The checks of block "11, second half" hold all of this.
+- **The first 16 names of every list stay first, each in its place.** A career stores the goals of its rival
+  scorers under their names (`S.scorers`), and `rivalName` draws those names again on every call. A season that
+  began before the lists grew has no `S.fullNames` and keeps drawing from the 16 by 16 of before (the `old` flag);
+  the next season sets `S.fullNames`. A check pins the 16 by a hash and says so when it fails.
+- **Longer lists change which name a seed gives.** Ids, positions, ages and ratings stay. In the club mode this
+  week's market and an open welcome pick are drawn from the save's seed each time they are shown, so they show the
+  same players under other names after an update.
+- `REAL_NAMES` was written from memory, surname by surname, and holds doubtful ones too: holding a name back costs
+  one name of 1,600. It is not complete and cannot be.
+
+### Screens and sizes
+
+- **A screen that draws itself again after a read must not start the read again when the read failed.** Ghost PvP
+  did (`FL_GHOST_CACHE = null`, then `render(ghostScreen)`, whose first line asked again): 782 to 1,099 requests in
+  3 s. Keep what failed apart from what is empty.
+- `timedFetch` in `cloud.js` gives a read 12 s. Rankings and Ghost PvP use it. Notices and Gifts do not yet.
+- `.btn` is `width:100%`. Buttons that share a row need their own width rule (`.hudbar .btn`).
+- The top bars with coins use `.logo.stack` (the name on two lines); the chips never shrink.
+- `.scoreline` is the scoreboard of every match screen: name, score, name, the minute in gold.
+- `.kv > .kvend` keeps the right end of a row inside a tinted band. `.mombar.progress` is a bar on a quiet track.
+- Where this round touched them, controls are now at least 36 px high and text at least 11.5 px. The smaller ones
+  that remain are listed in `docs/WAVE-5.md`.
+- **Looking in a browser.** A full-page screenshot draws fixed things (the bottom menu, a closed sheet) in the
+  middle of the page: judge them on a viewport screenshot. The notice `.toast` stays 2.6 s and can cover a button.
+  A half takes about 6 s at 2x. A decision in a career match can take over 30 s to come.
+
+### Odds (point 19)
+
+- `winProbs` in `engine.js` rounds the three shown odds so that they add up to 100: each is rounded down and the
+  points left over go to the largest remainders. The probabilities the match is played with are untouched, and
+  `game/test-fairness.js` passes. Before, 25 of 90 fixtures showed 99 or 101.
