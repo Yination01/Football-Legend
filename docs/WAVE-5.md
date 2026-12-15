@@ -1,7 +1,8 @@
 # Wave 5: the owner's 20 points (December 2026)
 
-State on 14 Dec 2026: all of this is on the branch `arena/fixes-football-legend`. It is NOT on `main`, so it is
-not in the live web game and not in any app build. Nothing was published and no build was started.
+State on 15 Dec 2026: published to `main` on 15 Dec 2026, after the owner's yes of that day, so it is in the live
+web game. No app build holds it yet: the last build is preview-17 of 4 Oct, and a build needs a build number named
+by the owner.
 
 This file is the record of the round: what was found, what the owner chose, what changed, what is not verified.
 The lessons for the next person are in `docs/DEV-NOTES.md`, "Wave 5 notes".
@@ -76,7 +77,7 @@ Small:
 - Point 11: `REAL_NAMES` holds 310 full names found from memory, not looked up one by one. 178 of them could come out
   of the lists of before. It is not complete and cannot be: any mix of real first names and real surnames gives the
   name of some real person now and then.
-- Point 1: the workflow runs only once it is on `main`. GitHub switches a schedule off after 60 days without
+- Point 1: the workflow runs from `main` only. GitHub switches a schedule off after 60 days without
   activity in the repository, and writes an email first.
 
 ## Not verified

@@ -1,9 +1,9 @@
 {
   "project": "Football Legend",
-  "generated": "2026-12-14",
+  "generated": "2026-12-15",
   "generated_from": "The repository itself (git log, tags, the docs, the test suites) and the look at the web game of 9 to 14 Dec 2026. Where the repository cannot prove a thing, this file says not confirmed.",
   "concept": "eFootball-style card/purchase meta, simulated & spectated matches (no 3D modelling), realistic fictional global identity, never-rigged simulation (displayed odds = true engine odds), dual currency (GP + Legend Coins), $0 budget",
-  "repo": "https://github.com/Yination01/Football-Legend (main @ 7429926 of 2026-11-11). Wave 5 is on the branch arena/fixes-football-legend and NOT on main.",
+  "repo": "https://github.com/Yination01/Football-Legend (main). Wave 5 was published to main on 2026-12-15; main was at 7429926 of 2026-11-11 before it.",
   "live_urls": {
     "web_game": "https://yination01.github.io/Football-Legend/game/",
     "admin_console": "https://yination01.github.io/Football-Legend/game/admin/",
@@ -14,8 +14,8 @@
     "live_web_game": "The build of main. GitHub Pages deploys on every push to main.",
     "last_app_build": "preview-17 of 2026-10-04, from 8f7673c (a GitHub prerelease built by .github/workflows/apk.yml). It holds v1.6 waves 1 to 4. releases/ holds v1.5 binaries.",
     "in_code_and_unreleased": "v1.6 Master Plan waves 1 to 4 are on main, so in the web game and in the preview builds from preview-17 on; no store release holds them. docs/ROADMAP.md lists them.",
-    "wave_5": "The 20 points of the owner (December 2026) are fixed and checked on the branch arena/fixes-football-legend. Not on main, not in the web game, in no app build. Record: docs/WAVE-5.md.",
-    "tests": "npm run test:all runs 12 suites, about 1,190 checks, 0 failed on the branch. The totals of two suites move from run to run: judge by failures."
+    "wave_5": "The 20 points of the owner (December 2026) are fixed, checked and on main since 2026-12-15, so in the live web game. No app build holds them yet. Record: docs/WAVE-5.md.",
+    "tests": "npm run test:all runs 12 suites, about 1,190 checks, 0 failed. The totals of two suites move from run to run: judge by failures."
   },
   "what_has_been_done": {
     "v1.0_v1.1_core_game": [
@@ -70,12 +70,12 @@
       "Wave 4: the Supabase RLS fix and auto-sync after every finished match (test-wave4.js)",
       "The full list with detail: docs/ROADMAP.md and docs/MASTER-PLAN-v1.6.md"
     ],
-    "wave_5_december_2026_on_a_side_branch_not_on_main": [
+    "wave_5_december_2026": [
       "Broken things: Ghost PvP no longer asks the server in a loop, Rankings says when it cannot be reached, the priced coin packs no longer pay out for free (marked SOON), the five speed buttons share one line",
       "Reading and layout: the club scoreboard, the rewards row, the top bar with coins, the league table with P W D L, the match preview menu, the welcome sheet, Settings, the half-time window, small text and small controls, plain words instead of programmer words, the divisions bar, the calendar",
       "Odds: the three shown odds add up to 100 (rounding only; test-fairness.js passes)",
       "Names: no two players of a club with the same full name; 40 first names and 40 surnames for each region where there were 16 and 16; 310 names of real people are held back (REAL_NAMES); saves keep their names",
-      "Server: .github/workflows/keep-awake.yml makes three small reads twice a day once it is on main",
+      "Server: .github/workflows/keep-awake.yml makes three small reads twice a day",
       "The check of test-ml-ct.js that failed by chance (about 1 run in 80) has 12 tries",
       "New suite game/test-wave5.js (228 checks): it runs the screens in a stand-in page",
       "Record: docs/WAVE-5.md. Lessons: docs/DEV-NOTES.md, Wave 5 notes"
@@ -90,14 +90,8 @@
     ]
   },
   "what_is_currently_being_done": {
-    "status": "Wave 5 is finished on its branch and waits for the owner. Nothing is published and no build is started.",
+    "status": "Wave 5 is published to the web game (2026-12-15). No app build holds it yet, and no build is started.",
     "waiting_on_user": [
-      {
-        "task": "Say yes to publishing wave 5",
-        "how": "A push of the branch to main, with a key that may write to this repository",
-        "why": "It changes the live web game at once, and CI then builds an APK file from main",
-        "state": "not done"
-      },
       {
         "task": "Name a build number for the app",
         "how": "Actions, Preview APK, Run workflow, build_number",
@@ -120,10 +114,9 @@
   },
   "what_should_be_done_next": {
     "immediate": [
-      "Owner: read the review of wave 5 and say yes or no to publishing it",
-      "After a yes: push to main, watch CI and the Pages deploy, then look at the live web game",
-      "After the publish: the first run of keep-awake.yml (it can be started by hand under Actions)",
-      "Owner: name a build number; then the app build and the test on a phone"
+      "Owner: try the live web game in the phone's browser",
+      "Owner: name a build number; then the app build and the test on a phone",
+      "Watch the first runs of keep-awake.yml under Actions (a red run means the server did not answer)"
     ],
     "next_list_seen_in_wave_5": "docs/WAVE-5.md, Seen and not changed",
     "launch_track": [
@@ -138,10 +131,9 @@
     ]
   },
   "whats_left_known_gaps": [
-    "Wave 5 is not on main: the live web game and every app build still have the 20 points",
     "No app build holds wave 5 (the last build, preview-17, is of 2026-10-04)",
     "Wave 5 was not tried on a real phone, and not signed in: sign-in, cloud saves, codes, gifts and the owner panel against the live server are not verified",
-    "The server is a free Supabase project: it is paused when it is not used. keep-awake.yml guards against that only once it is on main, and GitHub switches a schedule off after 60 days without activity in the repository",
+    "The server is a free Supabase project: it is paused when it is not used. keep-awake.yml guards against that, and GitHub switches a schedule off after 60 days without activity in the repository",
     "The priced coin packs are marked SOON: there is no real payment yet",
     "REAL_NAMES is not complete and cannot be: a mix of real first names and real surnames gives the name of some real person now and then",
     "Google OAuth consent screen: Testing or Production is not confirmed in the repository (it must be published before a public launch)",
