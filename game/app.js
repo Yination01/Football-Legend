@@ -619,7 +619,7 @@ function calendarScreen() {
     for (let cr = 0; cr < 3; cr++) if (md + 1 === CUP_AFTER_MD[cr]) {
       let right, oppNm = "";
       if (S.cup.round > cr) right = `<b style="color:var(--green)">${cr === 2 ? "\ud83c\udfc6 WON" : "\u2713 THROUGH"}</b>`;
-      else if (!S.cup.alive) right = `<span class="sub kvend">\u2014 eliminated</span>`;
+      else if (!S.cup.alive) right = `<span class="sub kvend">eliminated</span>`;
       else {
         oppNm = " vs " + S.world.clubs[cupOpponent(cr)].name;
         right = S.cup.round === cr && S.matchday >= CUP_AFTER_MD[cr] ? `<b style="color:var(--gold)">\u25b6 NEXT</b>` : `<span class="sub kvend">upcoming</span>`;
