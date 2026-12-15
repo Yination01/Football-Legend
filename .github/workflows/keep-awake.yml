@@ -1,24 +1,28 @@
 name: Keep the game server awake
 
-# Why: the game's server is a free Supabase project. A free project is paused after about a week without
-# database activity, and a paused project has no address at all. On 9 Dec 2026 the game could reach nothing:
+# Why: the game's server is a free Supabase project. Supabase pauses a free project that shows too little database
+# activity over 7 days, and a paused project has no address at all. On 9 Dec 2026 the game could reach nothing:
 # Ghost PvP, Rankings, Notices, Gifts, sign-in and cloud saves.
 #
-# What: once a day this makes the small reads the game itself makes when a signed-out player opens Rankings
+# What: twice a day this makes the small reads the game itself makes when a signed-out player opens Rankings
 # and Notices. It writes nothing, builds nothing and starts no other workflow.
+#
+# Twice, 12 hours apart: Supabase's page says that a few requests to the database each day are typically enough,
+# and GitHub can start a scheduled run late or drop it. One run that does not come then leaves no day empty.
 #
 # The address and the public key are read from game/cloud.js. Both ship to every browser that opens the game;
 # neither is a secret, and none is stored here. If the cloud is switched off there, this does nothing.
 #
 # A red run means the server did not answer: GitHub then writes to the owner. Restore the project in the
-# Supabase dashboard (a paused project can be restored for 90 days).
+# Supabase dashboard (its page of September 2026: a paused project can be restored for up to 1 year).
+# Supabase also writes to the owner before it pauses a project: that email is the first warning.
 #
 # Limits, stated plainly: GitHub switches a schedule off after 60 days without any activity in the repository
-# (it sends an email first), and a scheduled run can start late. See docs/DEV-NOTES.md, "Keep the server awake".
+# (it sends an email first). See docs/DEV-NOTES.md, "Keep the server awake".
 
 on:
   schedule:
-    - cron: '17 5 * * *'
+    - cron: '17 5,17 * * *'
   workflow_dispatch:
 
 permissions:

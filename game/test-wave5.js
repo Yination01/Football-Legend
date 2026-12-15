@@ -809,8 +809,8 @@ function reader(answer) {
 
   /* ============================== 1. the server is kept awake ==============================
      Found 9 Dec 2026: the game's server had no address any more. A free Supabase project is paused after about a
-     week without database activity. The owner restored it; a workflow now makes one small read a day, the one the
-     game itself makes signed out. The script of the workflow is run here against a stand-in for curl. */
+     week without database activity. The owner restored it; a workflow now makes a few small reads twice a day, the
+     ones the game itself makes signed out. The script of the workflow is run here against a stand-in for curl. */
   {
     const path = require('path'), os = require('os'), cp = require('child_process');
     const wfPath = path.join(__dirname, '..', '.github', 'workflows', 'keep-awake.yml');
@@ -818,7 +818,10 @@ function reader(answer) {
     check('#1 there is a workflow that keeps the server awake', wf !== '');
     const body = wf.split('\n').filter(l => !/^\s*#/.test(l)).join('\n'); // without its comments
     const cron = (/cron:\s*'([^']+)'/.exec(body) || [])[1] || '';
-    check('#1 it runs every day, and can be started by hand', /^\d+ \d+ \* \* \*$/.test(cron) && /workflow_dispatch:/.test(body), 'cron: ' + cron);
+    const when = cron.split(' '), hours = (when[1] || '').split(',').map(Number);
+    check('#1 it runs every day, and can be started by hand', when.length === 5 && /^\d+$/.test(when[0]) && /^\d+(,\d+)*$/.test(when[1]) && when.slice(2).join(' ') === '* * *' && /workflow_dispatch:/.test(body), 'cron: ' + cron);
+    // Supabase asks for a few requests each day, and GitHub can start a scheduled run late or drop it
+    check('#1 more than once a day, hours apart, so one run that does not come leaves no day empty', hours.length >= 2 && hours.every((h, i) => i === 0 || h - hours[i - 1] >= 6), 'cron: ' + cron);
     check('#1 nothing else starts it (no push, no pull request, no other workflow)', !/^\s*(push|pull_request|workflow_run|release):/m.test(body));
     check('#1 it may only read the repository', /permissions:\s*\n\s+contents: read\s*\n(?!\s+\w+: write)/.test(body) && !/: write/.test(body));
     const uses = (body.match(/uses:\s*(\S+)/g) || []).map(u => u.replace(/uses:\s*/, ''));
