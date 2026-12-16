@@ -1,8 +1,8 @@
 # Wave 5: the owner's 20 points (December 2026)
 
-State on 15 Dec 2026: published to `main` on 15 Dec 2026, after the owner's yes of that day, so it is in the live
-web game. No app build holds it yet: the last build is preview-17 of 4 Oct, and a build needs a build number named
-by the owner.
+State on 16 Dec 2026: published to `main` on 15 Dec 2026, after the owner's yes of that day, so it is in the live
+web game. The app build preview-18 of 16 Dec 2026 holds it, cut from `42ff9cd` with the What's new for Preview 18:
+the owner named the number 18 and asked for the build on that day.
 
 This file is the record of the round: what was found, what the owner chose, what changed, what is not verified.
 The lessons for the next person are in `docs/DEV-NOTES.md`, "Wave 5 notes".
@@ -82,13 +82,14 @@ Small:
 
 ## Not verified
 
-- The app on a real phone. No APK was built: there is no Java or Gradle in the workspace, and a build needs a build
-  number named by the owner.
+- The app on a real phone. preview-18 was built on GitHub on 16 Dec 2026 (run 49894260547, every step green) and
+  then opened as an archive: it says version 1.6.18 and its game files are the ones of `42ff9cd`. Nobody has
+  installed it yet.
 - Sign-in, cloud saves, redeem codes, gifts and the owner panel against the live server. Only signed-out reads were
   made. On 15 Dec 2026 the fixed game opened Ghost PvP, Rankings, Notices and Gifts against the live server: every
   read answered (HTTP 200), every list was empty, and each screen said so in plain words.
-- The workflow on GitHub itself. Its script was run in the suite against a stand-in for `curl`, and once by hand
-  against the live server (14 Dec 2026, 23:57 UTC: three reads, HTTP 200).
+- The workflow on GitHub over time. It ran there twice, green both times: by hand on 15 Dec 2026 and on its
+  schedule on 16 Dec 2026. What a red run looks like there was only seen in the suite, against a stand-in for `curl`.
 - Later seasons of both modes, Friend Match on two phones, goalkeeper and defender careers, 2D Live and the 3D
   scenes, tablets, landscape, iPhone, `game/admin/`.
 

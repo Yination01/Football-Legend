@@ -1,6 +1,6 @@
 {
   "project": "Football Legend",
-  "generated": "2026-12-15",
+  "generated": "2026-12-16",
   "generated_from": "The repository itself (git log, tags, the docs, the test suites) and the look at the web game of 9 to 14 Dec 2026. Where the repository cannot prove a thing, this file says not confirmed.",
   "concept": "eFootball-style card/purchase meta, simulated & spectated matches (no 3D modelling), realistic fictional global identity, never-rigged simulation (displayed odds = true engine odds), dual currency (GP + Legend Coins), $0 budget",
   "repo": "https://github.com/Yination01/Football-Legend (main). Wave 5 was published to main on 2026-12-15; main was at 7429926 of 2026-11-11 before it.",
@@ -12,9 +12,9 @@
   "where_things_stand": {
     "version_in_the_repo": "versionCode 6, versionName 1.5 (app/android/app/build.gradle). package.json 1.5.0.",
     "live_web_game": "The build of main. GitHub Pages deploys on every push to main.",
-    "last_app_build": "preview-17 of 2026-10-04, from 8f7673c (a GitHub prerelease built by .github/workflows/apk.yml). It holds v1.6 waves 1 to 4. releases/ holds v1.5 binaries.",
+    "last_app_build": "preview-18 of 2026-12-16, from 42ff9cd (a GitHub prerelease built by .github/workflows/apk.yml, run 49894260547). It holds v1.6 waves 1 to 5. The one before is preview-17 of 2026-10-04, from 8f7673c. releases/ holds v1.5 binaries.",
     "in_code_and_unreleased": "v1.6 Master Plan waves 1 to 4 are on main, so in the web game and in the preview builds from preview-17 on; no store release holds them. docs/ROADMAP.md lists them.",
-    "wave_5": "The 20 points of the owner (December 2026) are fixed, checked and on main since 2026-12-15, so in the live web game. No app build holds them yet. Record: docs/WAVE-5.md.",
+    "wave_5": "The 20 points of the owner (December 2026) are fixed, checked and on main since 2026-12-15, so in the live web game, and in the app build preview-18 of 2026-12-16. Record: docs/WAVE-5.md.",
     "tests": "npm run test:all runs 12 suites, about 1,190 checks, 0 failed. The totals of two suites move from run to run: judge by failures."
   },
   "what_has_been_done": {
@@ -90,19 +90,19 @@
     ]
   },
   "what_is_currently_being_done": {
-    "status": "Wave 5 is published to the web game (2026-12-15). No app build holds it yet, and no build is started.",
+    "status": "Wave 5 is published to the web game (2026-12-15) and built as the app preview-18 (2026-12-16). Nobody has tried that build on a phone yet.",
     "waiting_on_user": [
       {
         "task": "Name a build number for the app",
         "how": "Actions, Preview APK, Run workflow, build_number",
         "why": "CLAUDE.md rule 4: no build without a build number named by a human",
-        "state": "not done; the last one is preview-17"
+        "state": "done on 2026-12-16: the owner named 18, and preview-18 is built"
       },
       {
         "task": "Try the build on a phone",
         "how": "docs/V14-RELEASE-CHECKLIST.md, the device test plan",
         "why": "Wave 5 was checked in a browser at phone sizes, not on a phone",
-        "state": "not done"
+        "state": "not done; the file is football-legend.apk under Releases, preview-18"
       },
       {
         "task": "The one-time cloud tasks of docs/V14-RELEASE-CHECKLIST.md",
@@ -115,8 +115,8 @@
   "what_should_be_done_next": {
     "immediate": [
       "Owner: try the live web game in the phone's browser",
-      "Owner: name a build number; then the app build and the test on a phone",
-      "Watch the first runs of keep-awake.yml under Actions (a red run means the server did not answer)"
+      "Owner: install preview-18 on a phone and try it",
+      "Watch the runs of keep-awake.yml under Actions (a red run means the server did not answer); the first two, on 15 and 16 Dec 2026, were green"
     ],
     "next_list_seen_in_wave_5": "docs/WAVE-5.md, Seen and not changed",
     "launch_track": [
@@ -131,7 +131,7 @@
     ]
   },
   "whats_left_known_gaps": [
-    "No app build holds wave 5 (the last build, preview-17, is of 2026-10-04)",
+    "The app build preview-18 (2026-12-16) holds wave 5, and nobody has installed it yet",
     "Wave 5 was not tried on a real phone, and not signed in: sign-in, cloud saves, codes, gifts and the owner panel against the live server are not verified",
     "The server is a free Supabase project: it is paused when it is not used. keep-awake.yml guards against that, and GitHub switches a schedule off after 60 days without activity in the repository",
     "The priced coin packs are marked SOON: there is no real payment yet",
