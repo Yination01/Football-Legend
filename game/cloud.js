@@ -527,7 +527,7 @@ var Cloud = (function () {
 
   function fetchEvents() { // live-ops events; merged with built-in FL_GIFT_EVENTS
     if (!enabled()) return Promise.resolve([]);
-    return fetch(FL_CLOUD_URL + "/rest/v1/events?active=eq.true&select=*", {
+    return timedFetch(FL_CLOUD_URL + "/rest/v1/events?active=eq.true&select=*", {
       headers: { apikey: FL_CLOUD_ANON, authorization: "Bearer " + FL_CLOUD_ANON },
     }).then(function (r) { return r.json(); }).then(function (rows) {
       if (!Array.isArray(rows)) return [];
@@ -542,7 +542,7 @@ var Cloud = (function () {
   function fetchBroadcast() {
     if (!enabled()) return Promise.resolve(null);
     var today = new Date().toISOString().slice(0, 10);
-    return fetch(FL_CLOUD_URL + "/rest/v1/broadcasts?starts_at=lte." + today + "&ends_at=gte." + today +
+    return timedFetch(FL_CLOUD_URL + "/rest/v1/broadcasts?starts_at=lte." + today + "&ends_at=gte." + today +
       "&select=message&order=created_at.desc&limit=1", {
       headers: { apikey: FL_CLOUD_ANON, authorization: "Bearer " + FL_CLOUD_ANON },
     }).then(function (r) { return r.json(); })
@@ -553,7 +553,7 @@ var Cloud = (function () {
   // full news inbox (last 30 announcements, active or recent)
   function fetchBroadcasts() {
     if (!enabled()) return Promise.resolve([]);
-    return fetch(FL_CLOUD_URL + "/rest/v1/broadcasts?select=id,message,starts_at,ends_at,created_at&order=created_at.desc&limit=30", {
+    return timedFetch(FL_CLOUD_URL + "/rest/v1/broadcasts?select=id,message,starts_at,ends_at,created_at&order=created_at.desc&limit=30", {
       headers: { apikey: FL_CLOUD_ANON, authorization: "Bearer " + FL_CLOUD_ANON },
     }).then(function (r) { return r.json(); })
       .then(function (rows) { return Array.isArray(rows) ? rows : []; })

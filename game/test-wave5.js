@@ -207,7 +207,7 @@ function reader(answer) {
   {
     const p = makePage(); p.ctx.supabase = {}; // the cloud counts as configured once the vendor library is there
     p.ctx.fetch = (url, o) => new Promise((res, rej) => { if (o && o.signal) o.signal.addEventListener('abort', () => rej(new Error('given up'))); });
-    const reads = { ghosts: () => p.ctx.Cloud.fetchGhosts(), 'the legends board': () => p.ctx.Cloud.fetchLeaderboard('bal'),
+    const reads = { events: () => p.ctx.Cloud.fetchEvents(), broadcasts: () => p.ctx.Cloud.fetchBroadcasts(), 'current notice': () => p.ctx.Cloud.fetchBroadcast(), ghosts: () => p.ctx.Cloud.fetchGhosts(), 'the legends board': () => p.ctx.Cloud.fetchLeaderboard('bal'),
       'a closed season': () => p.ctx.Cloud.fetchSeasonBoard('bal', '2026-09'), 'the list of seasons': () => p.ctx.Cloud.fetchSeasons() };
     for (const name of Object.keys(reads)) {
       let state = 'waiting'; reads[name]().then(v => { state = v == null || (Array.isArray(v) && !v.length) ? 'failed' : 'answered'; });
