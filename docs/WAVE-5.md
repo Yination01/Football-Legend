@@ -101,7 +101,7 @@ Small:
 - Fixtures: the same opponent on two matchdays in a row, 40 of 1,080 club matchdays over six worlds.
 - Skills still says "ETA".
 - The three mentalities at half time sit two and one.
-- The Notices and Gifts reads have no time limit (point 3 gave one to Rankings and Ghost PvP).
+- The Notices and Gifts reads had no time limit. Fixed on the outstanding issues branch: they now use the same 12 second limit as Rankings and Ghost PvP. The checks simulate stalled reads; the change has not been tried on a phone.
 - Manager tags in a league table (`mlManagerOf` in `ml.js`): a club gets a tag when its hash is a multiple of 3, and
   the tag is that hash modulo 24, so only 8 of the 24 tags can ever appear, and two clubs of one table can carry
   the same tag.
