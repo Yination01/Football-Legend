@@ -946,6 +946,79 @@ function reader(answer) {
     check('the training screen links directly to trainer purchases', opened && p.all('[data-buytr]').length === 3);
   }
 
+  {
+    const p = makePage();
+    const available = p.run('typeof flDailyRecord === "function" && typeof flDailyClaim === "function"');
+    check('daily inbox rewards are available to both careers', available);
+    if (available) {
+      p.run('localStorage.removeItem("flDailyRewards_v1"); S = newSave("Test", "CF", "poacher", "africa"); save(); mlNewSave("africa", "Test FC", "daily-test")');
+      p.run('flDailyRecord("2030-04-01"); flDailyRecord("2030-04-01")');
+      check('a date creates exactly one pending daily reward', p.run('flDailyRead().entries.length === 1'));
+      let before=p.run('({gp:S.gp,budget:M.budget})');
+      p.run('flDailyClaim("2030-04-01", "bal"); flDailyClaim("2030-04-01", "ml")');
+      const first=p.run('({gp:S.gp,budget:M.budget})');
+      check('day one pays both modes the approved amounts', first.gp === before.gp+125 && Math.abs(first.budget-before.budget-0.1)<0.00001);
+      p.run('flDailyClaim("2030-04-01", "bal"); flDailyClaim("2030-04-01", "ml")');
+      check('claiming twice does not pay either mode twice', p.run('S.gp') === first.gp && p.run('M.budget') === first.budget);
+      p.run('flDailyRecord("2030-04-02"); flDailyRecord("2030-04-04")');
+      check('a missed day restarts the seven day cycle', p.run('flDailyRead().entries.at(-1).day === 1'));
+      p.run('flDailyRecord("2030-04-03")');
+      check('moving the clock backwards does not create another reward', p.run('flDailyRead().entries.length === 3'));
+      const second=p.run('flDailyRead()'); second.entries[0].bal=false; second.entries[0].ml=false;
+      p.store.flDailyRewards_v1=JSON.stringify(second);
+      p.run('flDailyClaim("2030-04-01", "bal"); flDailyClaim("2030-04-01", "ml")');
+      check('retry after an interrupted inbox update does not repay either saved career', p.run('S.gp') === first.gp && p.run('M.budget') === first.budget);
+      p.run('localStorage.removeItem("footballLegendML_v1")');
+      check('a missing ML career does not consume its reward', p.run('flDailyClaim("2030-04-02", "ml") === false && !flDailyRead().entries[1].ml'));
+      p.show('newsInboxScreen'); check('the inbox exposes unclaimed daily rewards', p.has('[data-daily]'));
+
+      const re=makePage({storage:p.store});
+      check('a restart keeps pending rewards and does not repeat completed claims', re.run('typeof flDailyRead === "function" && flDailyRead().entries.length === 3 && flDailyRead().entries[0].bal && flDailyRead().entries[0].ml'));
+    }
+  }
+
+  {
+    const p=makePage();
+    if (p.run('typeof flDailyRecord === "function"')) {
+      p.run('localStorage.removeItem("flDailyRewards_v1"); S = newSave("Test", "CF", "poacher", "africa"); S.lastLogin = new Date(2030,3,1).toDateString(); S.loginStreak = 3; save(); flDailyRecord("2030-04-01")');
+      check('migration does not award BaL twice when it was already paid today', p.run('flDailyRead().entries[0].bal && flDailyClaim("2030-04-01", "bal") === false'));
+      p.run('localStorage.removeItem("flDailyRewards_v1"); S.lastLogin=null; flDailyRecord("2030-04-01"); flDailyRecord("2030-04-02"); flDailyRecord("2030-04-03"); flDailyRecord("2030-04-04"); flDailyRecord("2030-04-05"); flDailyRecord("2030-04-06"); flDailyRecord("2030-04-07")');
+      const b=p.run('({gp:S.gp,lc:S.nl})'); p.run('flDailyClaim("2030-04-07", "bal")');
+      check('day seven pays the approved BaL coin bonus', p.run('S.gp') === b.gp+250 && p.run('S.nl') === b.lc+5);
+      p.run('flDailyRecord("2030-04-08")');
+      check('the calendar cycles back to day one after seven days', p.run('flDailyRead().day === 1'));
+      p.run('S = null; mlNewSave("africa", "Test FC", "daily-test"); flDailyClaim("2030-04-07", "ml")');
+      check('day seven pays the approved ML coin bonus', p.run('M.lc === 22 && Math.abs(M.budget - 8.3)<0.00001'));
+      p.run('S = newSave("Test", "CF", "poacher", "africa"); save(); globalThis.savedSetter = localStorage.setItem; localStorage.setItem = (key, value) => { if (key === "footballLegendSave_v1") throw new Error("storage failed"); savedSetter(key,value); }');
+      const before=p.run('S.gp'); let threw=false; try { p.run('flDailyClaim("2030-04-08", "bal")'); } catch (_) { threw=true; }
+      p.run('localStorage.setItem = savedSetter');
+      check('a failed save cannot consume a reward or leave an unsaved credit', !threw && p.run('S.gp') === before && p.run('!flDailyRead().entries.at(-1).bal'));
+    }
+  }
+
+  {
+    const p=makePage();
+    if (p.run('typeof flDailyRead === "function"')) {
+      p.store.flDailyRewards_v1=JSON.stringify({last:'2030-04-01',day:1,entries:[{date:'<img src=x onerror=alert(1)>',day:1,bal:false,ml:false}]});
+      p.show('newsInboxScreen');
+      check('damaged daily reward data cannot inject HTML in the inbox', !p.html().includes('<img src=x'));
+    }
+  }
+
+  {
+    const p=makePage();
+    if (p.run('typeof flDailyRecord === "function"')) {
+      p.run('localStorage.removeItem("flDailyRewards_v1"); S=newSave("Test", "CF", "poacher", "africa"); save(); mlNewSave("africa", "Test FC", "daily-ui"); flDailyRecord("2031-01-01")');
+      p.show('newsInboxScreen'); const i=p.all('[data-daily]').findIndex(e => e.dataset.daily === '2031-01-01:bal');
+      const gp=p.run('S.gp'); if(i>=0)p.press('[data-daily]',i);
+      check('the inbox claim button actually credits the selected career', i>=0 && p.run('S.gp')===gp+125 && p.run('flDailyRead().entries[0].bal'));
+      p.run('localStorage.removeItem("flDailyRewards_v1"); S=null; flDailyRecord("2031-03-01")');
+      p.run('S=newSave("Test", "CF", "poacher", "africa"); S.lastLogin=new Date(2031,2,1).toDateString(); S.loginStreak=1; save()');
+      const prior=p.run('S.gp'); p.run('flDailyClaim("2031-03-01", "bal")');
+      check('a legacy career restored after boot is not paid twice on migration', p.run('S.gp')===prior && p.run('flDailyRead().entries[0].bal'));
+    }
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }

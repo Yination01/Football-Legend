@@ -153,3 +153,17 @@ The exact reported phone failure still needs a device retest. No private save wa
 
 The ML player-training screen now has a direct button to Card Draws, where trainer cards already
 have individual purchase controls. Trainer prices, drop rates and matchday caps were not changed.
+
+## Daily inbox rewards (local implementation)
+
+A seven-day calendar records a daily reward and shows separate BaL and ML claim buttons in the
+Notices inbox. The owner-approved amounts are 125/150/175/200/225/250/250 BaL GP and
+0.1/0.1/0.1/0.2/0.2/0.2/0.3M ML GP; day 7 adds 5 BaL LC and 2 ML LC. A missed day restarts
+at day 1. Existing BaL rewards already credited on the migration day are not credited again.
+Claim IDs are written with each career balance before the inbox entry is marked claimed, so a
+retry after a local interruption does not pay that career twice. Pending entries are stored on the
+device and included in new manual and Documents backups; old backups still load. They are not
+account-synchronised: restoring a stale career or switching devices cannot guarantee global
+exactly-once rewards, and device-clock changes are not a secure source of time. Do not market this
+as server-enforced or verified on a phone. Existing cloud validation ceilings can reject high
+balances accumulated without progressing seasons and require a separate cloud-policy decision.

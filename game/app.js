@@ -167,7 +167,8 @@ async function flFileBackupNow() {
     const pack = { v: 1, at: Date.now(),
       bal: localStorage.getItem(SAVE_KEY) || null,
       ml: localStorage.getItem("footballLegendML_v1") || null,
-      set: localStorage.getItem("flSettings") || null };
+      set: localStorage.getItem("flSettings") || null,
+      daily: localStorage.getItem("flDailyRewards_v1") || null };
     if (!pack.bal && !pack.ml) return;
     F.writeFile({ path: "FootballLegend/backup.json", data: JSON.stringify(pack),
       directory: "DOCUMENTS", encoding: "utf8", recursive: true }).catch(() => {});
@@ -187,6 +188,7 @@ async function flFileRestoreCheck() { // fresh install w/ no saves: offer the Do
     if (pack.bal) localStorage.setItem(SAVE_KEY, pack.bal);
     if (pack.ml) localStorage.setItem("footballLegendML_v1", pack.ml);
     if (pack.set) localStorage.setItem("flSettings", pack.set);
+    if (pack.daily && !localStorage.getItem("flDailyRewards_v1")) localStorage.setItem("flDailyRewards_v1", pack.daily);
     return true;
   } catch (e) { return false; }
 }
@@ -194,7 +196,7 @@ async function flRestoreFromNative() { // boot: localStorage wiped but native co
   try {
     const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Preferences;
     if (!P) return;
-    for (const key of [SAVE_KEY, "footballLegendML_v1", "flSettings"]) {
+    for (const key of [SAVE_KEY, "footballLegendML_v1", "flSettings", "flDailyRewards_v1"]) {
       if (!localStorage.getItem(key)) {
         const r = await P.get({ key });
         if (r && r.value) localStorage.setItem(key, r.value);
@@ -3979,16 +3981,61 @@ if (S) {
 }
 // migration: older saves used positions/fields that no longer exist
 if (S && (!E.POSITIONS[S.pos] || !S.playstyle)) { S = null; localStorage.removeItem(SAVE_KEY); }
-if (S && S.name) {
-  const today = new Date().toDateString();
-  if (S.lastLogin !== today) {
-    S.loginStreak = (S.lastLogin === new Date(Date.now() - 864e5).toDateString()) ? (S.loginStreak || 0) + 1 : 1;
-    S.lastLogin = today;
-    const gp = 100 + Math.min(6, S.loginStreak) * 25;
-    const lc = S.loginStreak % 7 === 0 ? 5 : 0;
-    S.gp += gp; S.nl += lc; save();
-    setTimeout(() => toast(`\ud83d\udcc5 Day ${S.loginStreak} login: +${gp} GP${lc ? " +" + lc + " LC" : ""}`), 600);
+// A day is recorded once per device. Per-career claim markers are saved together
+// with the currency so a retry after interruption cannot pay that career twice.
+const FL_DAILY_KEY = "flDailyRewards_v1";
+const FL_DAILY_BAL_GP = [125, 150, 175, 200, 225, 250, 250];
+const FL_DAILY_ML_GP = [0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 0.3];
+function flDailyRead() {
+  try {
+    const d = JSON.parse(localStorage.getItem(FL_DAILY_KEY) || "null");
+    if (d && Array.isArray(d.entries)) {
+      d.entries = d.entries.filter(e => e && typeof e.date === "string" && flDailyOrdinal(e.date) != null && Number.isInteger(e.day) && e.day >= 1 && e.day <= 7);
+      return d;
+    }
+  } catch (e) {}
+  return { last: "", day: 0, entries: [] };
+}
+function flDailyWrite(d) { const v = JSON.stringify(d); localStorage.setItem(FL_DAILY_KEY, v); flMirror(FL_DAILY_KEY, v); }
+function flDailyToday() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function flDailyOrdinal(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const [y, m, d] = date.split("-").map(Number), n = Date.UTC(y, m - 1, d), check = new Date(n);
+  return check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 && check.getUTCDate() === d ? n / 86400000 : null;
+}
+function flDailyRecord(date = flDailyToday()) {
+  const ordinal = flDailyOrdinal(date); if (ordinal == null) return;
+  const state = flDailyRead(), prev = flDailyOrdinal(state.last);
+  if (prev != null && ordinal <= prev) return;
+  const legacyToday = S && S.lastLogin === new Date(Number(date.slice(0,4)), Number(date.slice(5,7))-1, Number(date.slice(8,10))).toDateString();
+  let day = prev != null && ordinal === prev + 1 ? state.day % 7 + 1 : 1;
+  if (prev == null && legacyToday && S.loginStreak > 0) day = (S.loginStreak - 1) % 7 + 1;
+  state.last = date; state.day = day;
+  state.entries.push({ date, day, bal: !!legacyToday, ml: false });
+  flDailyWrite(state);
+}
+function flDailyClaim(date, mode) {
+  if (mode !== "bal" && mode !== "ml") return false;
+  const state = flDailyRead(), item = state.entries.find(e => e.date === date);
+  if (!item || item[mode] || !Number.isInteger(item.day) || item.day < 1 || item.day > 7) return false;
+  if (mode === "bal") {
+    if (!S || S.retired) return false;
+    const legacyDate = new Date(Number(date.slice(0,4)), Number(date.slice(5,7))-1, Number(date.slice(8,10))).toDateString();
+    if (S.lastLogin === legacyDate) { item.bal = true; flDailyWrite(state); return true; }
+    S.dailyClaims = Array.isArray(S.dailyClaims) ? S.dailyClaims : [];
+    if (!S.dailyClaims.includes(date)) {
+      const oldGp = S.gp, oldLc = S.nl, oldClaims = S.dailyClaims.slice();
+      S.dailyClaims.push(date); S.gp += FL_DAILY_BAL_GP[item.day - 1];
+      if (item.day === 7) S.nl += 5;
+      try { save(); } catch (e) { S.gp = oldGp; S.nl = oldLc; S.dailyClaims = oldClaims; return false; }
+    }
+  } else {
+    if (!window.ML || !ML.claimDaily || !ML.claimDaily(date, FL_DAILY_ML_GP[item.day - 1], item.day === 7 ? 2 : 0)) return false;
   }
+  item[mode] = true; flDailyWrite(state); return true;
 }
 function flBootScreen() {
   const last = localStorage.getItem("flLastScreen");
@@ -4012,6 +4059,7 @@ function flBootScreen() {
     render(menuScreen);
   }
 }
+if (!window.Capacitor) flDailyRecord();
 flBootScreen();
 // native save restore (wrapped app only): pull from Preferences (and the Documents backup) and
 // apply it in place -- the old implementation rebooted the page, which could fire mid-match.
@@ -4020,6 +4068,7 @@ if (window.Capacitor) {
     const changed = flHydrateFromStorage();
     return flFileRestoreCheck().then(function (restored) { // uninstall-proof: Documents backup prompt
       const swapped = flHydrateFromStorage();
+      flDailyRecord();
       if (restored || swapped || changed) { toast("\u2705 Careers restored!"); flRepaintAfterRestore(); }
     });
   }).catch(function () {});
@@ -4043,6 +4092,8 @@ function flNewsUnread() {
   return FL_NEWS_CACHE.filter(n => n && n.id && !read.has(String(n.id))).length;
 }
 function newsInboxScreen() {
+  flDailyRecord();
+  const dailyRewards = flDailyRead().entries.filter(e => !e.bal || !e.ml);
   if (window.Cloud && Cloud.enabled() && Date.now() - FL_NEWS_AT > 3 * 60 * 1000) {
     FL_NEWS_AT = Date.now();
     Cloud.fetchBroadcasts().then(rows => {
@@ -4059,6 +4110,12 @@ function newsInboxScreen() {
   })();
 
   setTimeout(() => {
+    document.querySelectorAll("[data-daily]").forEach(b => b.onclick = () => {
+      const [date, mode] = b.dataset.daily.split(":");
+      if (flDailyClaim(date, mode)) toast("Daily reward claimed");
+      else toast("Start or restore that career to claim this reward");
+      render(newsInboxScreen);
+    });
     document.querySelectorAll("[data-claiminbox]").forEach(b => b.onclick = (e) => {
       e.stopPropagation();
       const gid = b.dataset.claiminbox;
@@ -4122,6 +4179,14 @@ function newsInboxScreen() {
         </button>
         <span class="badge gold" style="font-size:.72rem">v1.6 (Preview 18)</span>
       </div>
+    </div>
+    <div class="panel"><h2>📅 Daily rewards</h2>
+      <p class="sub">Seven day cycle. Miss a day and the cycle starts again. Claim each career separately; unclaimed rewards stay here on this device.</p>
+      <div class="sub">${FL_DAILY_BAL_GP.map((gp, i) => `Day ${i + 1}: ${gp} BaL GP${i === 6 ? " + 5 LC" : ""}, ${FL_DAILY_ML_GP[i]}M ML GP${i === 6 ? " + 2 LC" : ""}`).join("<br>")}</div>
+      ${dailyRewards.map(e => `<div class="kv"><span>Day ${e.day} · ${e.date}</span><span>
+        ${!e.bal ? `<button class="btn secondary" data-daily="${e.date}:bal">Claim BaL</button>` : ""}
+        ${!e.ml ? `<button class="btn secondary" data-daily="${e.date}:ml">Claim ML</button>` : ""}
+      </span></div>`).join("") || '<p class="sub">All daily rewards claimed.</p>'}
     </div>
     ${inboxGifts.length ? `
     <div class="panel" style="border:1px solid var(--gold);background:rgba(235,178,35,.07)">
@@ -4786,7 +4851,7 @@ function settingsScreen() {
     $("#tgcut").onclick = () => { setSet("cutscenes", !(getSet().cutscenes !== false)); render(settingsScreen); };
     $("#tgmode").onclick = () => { setSet("longCommentary", getSet().longCommentary === 1 ? 0 : 1); render(settingsScreen); }; // #4 default commentary mode
     $("#mkbak").onclick = () => {
-      const pack = { v: 1, t: Date.now(), bal: localStorage.getItem(SAVE_KEY), ml: localStorage.getItem("footballLegendML_v1") };
+      const pack = { v: 1, t: Date.now(), bal: localStorage.getItem(SAVE_KEY), ml: localStorage.getItem("footballLegendML_v1"), daily: localStorage.getItem(FL_DAILY_KEY) };
       $("#bakout").value = btoa(unescape(encodeURIComponent(JSON.stringify(pack))));
       $("#bakout").style.display = "block";
       toast("\ud83d\udcbe Backup code generated \u2014 copy it somewhere safe");
@@ -4798,6 +4863,7 @@ function settingsScreen() {
         if (!confirm("Restore will OVERWRITE current careers. Continue?")) return;
         if (pack.bal) localStorage.setItem(SAVE_KEY, pack.bal); 
         if (pack.ml) localStorage.setItem("footballLegendML_v1", pack.ml);
+        if (pack.daily) { localStorage.setItem(FL_DAILY_KEY, pack.daily); flMirror(FL_DAILY_KEY, pack.daily); }
         toast("\u2705 Restored! Reloading...");
         flSafeReload("backup-import", 800);
       } catch (e) { toast("\u274c Invalid backup code"); }

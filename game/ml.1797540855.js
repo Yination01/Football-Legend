@@ -2776,6 +2776,19 @@ window.ML = {
   // #14: true while a match is live (from kickoff lock to the final whistle) so the app can
   // never reload/restore on top of it.
   inMatch() { return !!(M && M.mdLock); },
+  claimDaily(date, gp, lc) {
+    if ((M && M.mdLock) || !localStorage.getItem(ML_KEY)) return false;
+    mlLoad();
+    if (!M || M.mdLock) return false;
+    M.dailyClaims = Array.isArray(M.dailyClaims) ? M.dailyClaims : [];
+    if (!M.dailyClaims.includes(date)) {
+      const before = JSON.stringify(M);
+      M.dailyClaims.push(date);
+      mlEco(gp, lc, "Daily reward");
+      try { mlSave(); } catch (e) { M = JSON.parse(before); return false; }
+    }
+    return true;
+  },
   enter() {
     mlLoad();
     mlMode(true);
