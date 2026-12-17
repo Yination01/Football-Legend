@@ -150,3 +150,6 @@ Its season-end transfer screen could be completed to reach season 2, but returni
 and pressing the start control again recorded the same season twice. A pending transfer decision is
 now saved and reopened without applying the season-end awards twice, including after a restart.
 The exact reported phone failure still needs a device retest. No private save was added to this repo.
+
+The ML player-training screen now has a direct button to Card Draws, where trainer cards already
+have individual purchase controls. Trainer prices, drop rates and matchday caps were not changed.

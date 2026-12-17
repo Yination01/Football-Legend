@@ -938,6 +938,14 @@ function reader(answer) {
     check('a reopened transfer choice can finish season two once', idx>=0 && p.run('S.season === 2 && !S.seasonOffer && S.career.seasons.length === 1'));
   }
 
+  {
+    const p=makePage(); p.run('ML.enter()'); p.tick();
+    if(p.has('#mlgo')) { p.press('#mlgo'); p.press('[data-wleg]',3); }
+    p.run('render(() => mlTrainScreen(M.squad[0].id))'); p.tick();
+    const opened=p.press('#trshop');
+    check('the training screen links directly to trainer purchases', opened && p.all('[data-buytr]').length === 3);
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }

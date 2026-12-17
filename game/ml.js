@@ -855,6 +855,7 @@ function mlTrainScreen(pid) {
       render(() => mlTrainScreen(pid));
     };
 
+    $("#trshop").onclick = () => render(mlPacksScreen);
     $("#trback").onclick = () => render(mlSquadScreen);
   }, 0);
   const pct = maxed ? 100 : Math.round(100 * (p.exp || 0) / need);
@@ -873,6 +874,7 @@ function mlTrainScreen(pid) {
         `<div class="kv"><span>${t.label}<br><span class="sub">+${t.exp} EXP · you have ${M.trainers[id]}</span></span>
          <button class="btn ${id === "gold" ? "gold" : "secondary"}" data-use="${id}" ${M.trainers[id] <= 0 || maxed ? "disabled" : ""}>USE</button></div>`).join("")}
       <p class="sub">Earn trainers by winning matches & events, buy them in Card Draws, or ♻ convert surplus players.</p>
+      <button class="btn secondary" id="trshop">BUY TRAINERS</button>
       <button class="btn secondary" id="trback">⬅ SQUAD</button>
     </div>
   </div>`;
