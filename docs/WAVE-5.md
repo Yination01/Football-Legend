@@ -138,3 +138,15 @@ The edge function changes are local only, and require a separate approved Supaba
 client has not been published or tested against the real provider or an Android device. Existing
 production builds and the deployed edge function retain their old behaviour until updated. These
 changes do not recover a career that was never saved to cloud or another backup.
+
+## Later phone reports: local follow-up
+
+The main menu now groups careers, friend challenges, matches and updates into separate tabs on the
+outstanding issues branch. Ghost PvP now exits its loading state on an unexpected rejected read;
+this is a reproduced failure path, not proof that the reported phone blinking is resolved.
+
+A restored career supplied by the owner was tested locally without modifying its original backup.
+Its season-end transfer screen could be completed to reach season 2, but returning from the choice
+and pressing the start control again recorded the same season twice. A pending transfer decision is
+now saved and reopened without applying the season-end awards twice, including after a restart.
+The exact reported phone failure still needs a device retest. No private save was added to this repo.

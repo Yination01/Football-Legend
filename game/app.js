@@ -1009,7 +1009,7 @@ function homeScreen() {
   } else {
     hero = `<div class="hero done">
       <div class="hero-label">🏁 SEASON ${S.season} COMPLETE</div>
-      <button class="btn gold" id="newseason" style="margin-top:8px">Start Season ${S.season + 1} →</button>
+      <button class="btn gold" id="newseason" style="margin-top:8px">${S.seasonOffer ? "Continue transfer decision" : "Start Season " + (S.season + 1)} →</button>
     </div>`;
   }
   const avg = S.myStats.ratings.length ? (S.myStats.ratings.reduce((a, b) => a + b, 0) / S.myStats.ratings.length).toFixed(2) : "—";
@@ -3387,6 +3387,7 @@ function balSwitchLeague(li, ci, midSeason) { // cross-league move within the ga
   if (midSeason) { S.results = (L.results || []).slice(); S.lastFive = []; }
 }
 function startNewSeason() {
+  if (S.seasonOffer) { render(() => transferOfferScreen(S.seasonOffer.avg, S.seasonOffer.myPos)); return; }
   if (S.galaxy && S.ct && S.ct.alive && !S.ct.done && balCtFixture()) { toast("\ud83c\udf0d Champions Trophy still live \u2014 play your CT tie first!"); render(previewScreen); return; }
   if (S.galaxy) { // close out the world season BEFORE transfers/rollover
     balGalaxySim();
@@ -3422,6 +3423,7 @@ function startNewSeason() {
     pushNews("\u23f3 Age " + (S.age + 1) + " next season \u2014 the legs lose a step (\u22121 to two stats). Training can fight it.");
   }
   if (S.galaxy && transferBar && (S.season >= (S.upgrades.agentNet ? 1 : 2) || S.transferRequest)) {
+    S.seasonOffer = { avg, myPos }; save();
     render(() => transferOfferScreen(avg, myPos));
     return;
   }
@@ -4156,6 +4158,7 @@ function newsInboxScreen() {
     </div>
   </div>`;
 }
+let FL_MENU_GROUP = "careers";
 function menuScreen() {
   // pull admin broadcast + news list (cached 10 min); re-render banner when it first arrives
   if (window.Cloud && Cloud.enabled() && Date.now() - FL_BROADCAST_AT > 10 * 60 * 1000) {
@@ -4172,6 +4175,7 @@ function menuScreen() {
   let mlInfo = null;
   try { const m = JSON.parse(localStorage.getItem("footballLegendML_v1")); if (m && !m.sacked) mlInfo = m; } catch (e) {}
   setTimeout(() => {
+    document.querySelectorAll("[data-hub]").forEach(b => b.onclick = () => { FL_MENU_GROUP = b.dataset.hub; render(menuScreen); });
     const tn = $("#topnotices"); if (tn) tn.onclick = () => render(newsInboxScreen);
     $("#gobal").onclick = () => { localStorage.setItem("flMode", "bal"); render(S ? homeScreen : createScreen); };
     $("#goml").onclick = () => { if (window.ML) ML.enter(); else toast("Loading..."); };
@@ -4213,6 +4217,11 @@ function menuScreen() {
     ${FL_BROADCAST ? `<div class="panel" style="border:1px solid #e8c35a;background:#1c180c"><b style="color:#e8c35a">📢 ANNOUNCEMENT</b><p class="sub" style="margin-top:4px">${FL_BROADCAST.replace(/</g, "&lt;")}</p></div>` : ""}
     <div class="panel center"><h1>⚽ FOOTBALL LEGEND</h1>
       <p class="sub" style="margin-top:6px">Honest engine. Real odds. No scripts.</p></div>
+    <div class="hubtabs" role="tablist" aria-label="Main menu sections">
+      ${[["careers","Careers"],["friends","Friends"],["matches","Matches"],["updates","Updates"]].map(([id,label]) =>
+        `<button class="btn secondary ${FL_MENU_GROUP === id ? "on" : ""}" role="tab" aria-selected="${FL_MENU_GROUP === id}" data-hub="${id}">${label}</button>`).join("")}
+    </div>
+    <div class="hubgroup" ${FL_MENU_GROUP === "careers" ? "" : "hidden"}>
     <div class="panel" style="cursor:pointer" id="gobal">
       <h2>⭐ Become a Legend</h2>
       <p class="sub">${S ? `Continue: <b>${S.name}</b> · ${S.pos} · ${cardLabel()} · Season ${S.season}` : "Create your player and rise from the lower leagues."}</p>
@@ -4224,14 +4233,21 @@ function menuScreen() {
     ${!S && !localStorage.getItem("footballLegendML_v1") ? `<div class="panel" style="border-color:var(--gold)">
       <p class="sub">👋 <b>New here?</b> This game's promise: every % you see is the engine's true probability — matches are never scripted. Read <b style="color:var(--gold)">How it works</b> below, then create your legend.</p>
     </div>` : ""}
+    </div><div class="hubgroup" ${FL_MENU_GROUP === "friends" ? "" : "hidden"}>
     <div class="panel" style="cursor:pointer" id="gofr">
       <h2>🎮 Friend Match (Challenge Codes)</h2>
       <p class="sub">Set up a match, send the code. Your friend plays the identical honest match on their own phone — then sends the result code back so you can watch it too.</p>
     </div>
+    </div><div class="hubgroup" ${FL_MENU_GROUP === "matches" ? "" : "hidden"}>
     <div class="panel" style="cursor:pointer" id="goghost">
       <h2>👻 Ghost PvP</h2>
       <p class="sub">Challenge real players' cloud clubs — async, AI-controlled, same honest engine. No matchmaking server needed.</p>
     </div>
+    <div class="panel" style="cursor:pointer" id="golb">
+      <h2>🌐 Global Rankings</h2>
+      <p class="sub">Top legends and clubs worldwide. Where do you stand?</p>
+    </div>
+    </div><div class="hubgroup" ${FL_MENU_GROUP === "updates" ? "" : "hidden"}>
     <div class="panel" style="cursor:pointer${newsN ? ";border-color:var(--gold)" : ""}" id="gonews">
       <h2>📢 News Inbox${newsN ? ` <span class="badge gold" style="float:right">${newsN} NEW</span>` : ""}</h2>
       <p class="sub">Every announcement from the admin console — history, not just the banner.</p>
@@ -4240,9 +4256,6 @@ function menuScreen() {
       <h2>🎁 Gifts & Events${liveGifts ? ` <span class="badge gold" style="float:right">${liveGifts} LIVE</span>` : ""}</h2>
       <p class="sub">Free players, GP and Legend Coins — event drops and redeem codes. Everything a gift, nothing pay-to-win.</p>
     </div>
-    <div class="panel" style="cursor:pointer" id="golb">
-      <h2>🌐 Global Rankings</h2>
-      <p class="sub">Top legends and clubs worldwide — signed-in players only. Where do you stand?</p>
     </div>
     ${flIsOwner() ? `<div class="panel" style="cursor:pointer;border-color:var(--gold)" id="goowner">
       <h2>\ud83d\udc51 Owner Panel</h2>
@@ -4310,7 +4323,7 @@ function ghostScreen() {
   const visit = !document.querySelector("#ghback");
   if (window.Cloud && Cloud.enabled() && !FL_GHOST_BUSY && (Date.now() - FL_GHOST_AT > 3 * 60 * 1000 || (FL_GHOST_FAIL && visit))) {
     FL_GHOST_AT = Date.now(); FL_GHOST_BUSY = true;
-    Cloud.fetchGhosts().then(rows => {
+    Cloud.fetchGhosts().catch(() => null).then(rows => {
       FL_GHOST_BUSY = false; FL_GHOST_FAIL = !Array.isArray(rows); FL_GHOST_AT = Date.now(); // as fresh as its arrival
       if (!FL_GHOST_FAIL) FL_GHOST_CACHE = rows; // a failed refresh keeps the clubs already shown
       if (document.querySelector("#ghback")) render(ghostScreen);
@@ -4715,6 +4728,7 @@ function transferOfferScreen(avg, myPos) {
   </div>`;
 }
 function finishSeasonRollover() {
+  S.seasonOffer = null;
   if (S.galaxy) {
     const L = S.galaxy.leagues[S.leagueIdx]; // rollover regenerated fixtures & cleared results
     S.world = { tier: S.tier, clubs: L.clubs, fixtures: L.fixtures, h2h: S.world.h2h || {} };

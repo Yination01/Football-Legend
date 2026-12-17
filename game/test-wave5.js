@@ -203,6 +203,17 @@ function reader(answer) {
     check('#2 "no clubs yet" does not look the same as "could not reach the clubs"', emptyText !== f.text());
   }
 
+  {
+    const swallowed = () => {}; process.on('unhandledRejection', swallowed);
+    const p=makePage(); p.run('Cloud.enabled = () => true');
+    p.ctx.Cloud.fetchGhosts=reader(()=>Promise.reject(new Error('scout failed')));
+    try {
+      p.show('ghostScreen'); await p.settle(5);
+      check('an unexpected Ghost read rejection releases the loading state', p.run('FL_GHOST_BUSY === false') && /could not reach/i.test(p.text()));
+      check('an unexpected Ghost read rejection leaves navigation usable', p.has('#ghback') && typeof p.all('#ghback')[0].onclick === 'function');
+    } finally { process.removeListener('unhandledRejection', swallowed); }
+  }
+
   /* ---- a read that never answers (a stalled mobile connection) must end as a failure, or "loading" stays for ever ---- */
   {
     const p = makePage(); p.ctx.supabase = {}; // the cloud counts as configured once the vendor library is there
@@ -889,6 +900,42 @@ function reader(answer) {
     })()`);
     check('AI managers in one table do not share a tag', sample.selected > 0 && sample.repeated === 0 && sample.unstable === 0, JSON.stringify(sample));
     check('AI manager tag choice can use the whole tag list', sample.used === 24, JSON.stringify(sample));
+  }
+
+  {
+    const p = makePage(); p.show('menuScreen');
+    const tabs = p.all('[data-hub]');
+    check('main menu groups its destinations into selectable tabs', tabs.length >= 4 && tabs.every(x => typeof x.onclick === 'function'), tabs.map(x => x.dataset.hub).join(','));
+    check('the friends and matches tabs are distinct', tabs.some(x => x.dataset.hub === 'friends') && tabs.some(x => x.dataset.hub === 'matches'));
+    check('unselected menu groups are hidden by the stylesheet', /\.hubgroup\[hidden\]\s*\{[^}]*display\s*:\s*none/.test(CSS));
+    const i = tabs.findIndex(x => x.dataset.hub === 'friends');
+    if (i >= 0) p.press('[data-hub]', i);
+    check('choosing friends keeps the friend hub active', i >= 0 && p.run('FL_MENU_GROUP === "friends"') && /aria-selected="true"[^>]*data-hub="friends"|data-hub="friends"[^>]*aria-selected="true"/.test(p.html()));
+    const markup=p.html(), groups=[...markup.matchAll(/<div class="hubgroup"([^>]*)>([\s\S]*?)<\/div>\s*(?=<div class="hubgroup"|<div class="optrow"|<div class="panel" style="cursor:pointer;border-color:var\(--gold\)")/g)];
+    check('only the chosen menu group is visible', groups.length === 4 && groups.filter(g => !/\bhidden\b/.test(g[1])).length === 1);
+    check('the friends section contains the friend match', groups.some(g => !/\bhidden\b/.test(g[1]) && /id="gofr"/.test(g[2])));
+    const m=p.all('[data-hub]').findIndex(x=>x.dataset.hub==='matches'); if(m>=0)p.press('[data-hub]',m);
+    check('matches can be selected without losing friend-match access', m>=0 && p.run('FL_MENU_GROUP === "matches"') && p.has('#gofr') && p.has('#goghost'));
+
+  }
+
+  {
+    const p=makePage();
+    p.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); S.matchday = 18; S.cup.alive = false; S.myStats.ratings = [8]; S.transferRequest = true; save()');
+    p.show('homeScreen'); p.press('#newseason');
+    const first=p.run('({entries:S.career.seasons.length, gp:S.gp, pending:!!S.seasonOffer})');
+    check('season-end transfer choice is saved before leaving the screen', first.pending && JSON.parse(p.store.footballLegendSave_v1).seasonOffer != null);
+    const restarted=makePage({storage:{footballLegendSave_v1:p.store.footballLegendSave_v1}});
+    restarted.run('load()'); restarted.show('homeScreen'); restarted.press('#newseason');
+    const stay=restarted.all('[data-offer]').findIndex(x=>x.dataset.offer==='stay'); if(stay>=0) restarted.press('[data-offer]',stay);
+    check('a transfer decision survives restart and can finish the season', stay>=0 && restarted.run('S.season === 2 && S.career.seasons.length === 1 && !S.seasonOffer'));
+
+    p.run('flBack()'); p.tick();
+    if (p.has('#newseason')) p.press('#newseason');
+    const second=p.run('({entries:S.career.seasons.length, gp:S.gp})');
+    check('reopening a season-end choice does not award the season twice', first.entries === 1 && second.entries === first.entries && second.gp === first.gp);
+    const idx=p.all('[data-offer]').findIndex(x=>x.dataset.offer==='stay'); if(idx>=0)p.press('[data-offer]',idx);
+    check('a reopened transfer choice can finish season two once', idx>=0 && p.run('S.season === 2 && !S.seasonOffer && S.career.seasons.length === 1'));
   }
 
   console.log('\n' + '-'.repeat(58));

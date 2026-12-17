@@ -583,3 +583,9 @@ input, textarea { user-select: text; -webkit-user-select: text; font-size: 16px 
   background: #182a1d; border: 1px solid rgba(255,255,255,.15); }
 .sotdot.ok { background: rgba(60,200,110,.25); border-color: var(--green); }
 .sotdot.no { background: rgba(220,80,80,.22); border-color: var(--red); }
+
+/* Main menu sections keep related destinations together. */
+.hubtabs { display:flex; gap:6px; overflow-x:auto; margin:0 0 12px; }
+.hubtabs .btn { flex:1 0 auto; min-height:44px; padding:8px 12px; }
+.hubtabs .btn.on { border-color:var(--gold); color:var(--gold); }
+.hubgroup[hidden] { display:none !important; }
