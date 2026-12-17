@@ -48,11 +48,11 @@ function makePage(opts) {
       // A screen that draws a window into a box (el.innerHTML = ...) changes the page's text at that box.
       // Elements found by id are kept (they carry the handlers a screen wired); lists by class or data are read anew.
       if (sel[0] === '#') Object.defineProperty(e, 'innerHTML', { get: () => { const r = inside(sel.slice(1)); return r ? html.slice(r[0], r[1]) : ''; },
-        set: v => { const r = inside(sel.slice(1)); if (r) { html = html.slice(0, r[0]) + String(v) + html.slice(r[1]); for (const k of Object.keys(made)) if (k[0] !== '#') delete made[k]; } } });
+        set: v => { const r = inside(sel.slice(1)); if (r) { html = html.slice(0, r[0]) + String(v) + html.slice(r[1]); for (const k of Object.keys(made)) if (k !== sel) delete made[k]; } } });
       return e;
     }));
   };
-  const ctx = { console, Promise, Date, Math, JSON, AbortController,
+  const ctx = { console, Promise, Date, Math, JSON, AbortController, btoa, atob, escape, unescape,
     setTimeout: (fn, ms) => { timers.push({ fn, ms: ms || 0 }); return timers.length; }, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     requestAnimationFrame: () => 0, cancelAnimationFrame() {},
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; },
@@ -1017,6 +1017,39 @@ function reader(answer) {
       const prior=p.run('S.gp'); p.run('flDailyClaim("2031-03-01", "bal")');
       check('a legacy career restored after boot is not paid twice on migration', p.run('S.gp')===prior && p.run('flDailyRead().entries[0].bal'));
     }
+  }
+
+  {
+    const p=makePage(); p.ctx.Cloud.enabled=()=>true; p.ctx.Cloud.signedIn=()=>true;
+    p.ctx.Cloud.shortCode=(action,kind,value)=>Promise.resolve(action==='create' ? {ok:true,code:'123456'} : {ok:true,payload:p.run('frEnc({v:3,hn:"Host FC",hshort:"HFC",hs:70,hm:"balanced",hstl:"possession",hf:0,hh:true,sb:5,x:12})')});
+    p.show('friendlyScreen'); p.press('[data-frc]',0); p.press('#frgen');
+    check('a friend challenge offers an optional short online code', p.has('#frshort'));
+    if (p.has('#frshort')) { p.press('#frshort'); await p.settle(4); check('the generated online friend code is shown', /123456/.test(p.all('#frshortout')[0].textContent)); }
+    p.press('[data-frtab]',1); if(p.has('#frin'))p.all('#frin')[0].value='123456'; p.press('#frdecode'); await p.settle(4);
+    check('a short friend code opens the same challenge screen', /Host FC/.test(p.text()) && p.has('#frplay'));
+    p.show('settingsScreen');
+    check('backup settings offer a short code without removing the offline backup', p.has('#shortbackup') && p.has('#mkbak') && p.has('#rsbak'));
+    let restores=0; p.ctx.Cloud.restoreCloudSave=()=>{restores++;}; p.ctx.Cloud.accountId=()=> 'acct-a';
+    p.all('#shortbakin')[0].value='123456'; p.ctx.Cloud.shortCode=()=>Promise.resolve({ok:false,error:'not_found'});
+    p.press('#shortrestore'); await p.settle(4); check('an invalid backup code never starts restore', restores===0);
+    p.ctx.Cloud.shortCode=()=>Promise.resolve({ok:true}); p.press('#shortrestore'); await p.settle(4);
+    check('a valid backup code reaches the existing confirmation-based cloud restore', restores===1);
+    let finish; p.ctx.Cloud.shortCode=()=>new Promise(r=>{finish=r}); p.press('#shortrestore'); p.ctx.Cloud.accountId=()=> 'acct-b'; finish({ok:true}); await p.settle(4);
+    check('changing accounts during code verification never starts a restore', restores===1);
+    p.ctx.Cloud.accountId=()=> 'acct-a'; let finishLater; p.ctx.Cloud.shortCode=()=>new Promise(r=>{finishLater=r});
+    p.press('#shortrestore'); p.show('menuScreen'); finishLater({ok:true}); await p.settle(4);
+    check('leaving backup settings cancels the pending restore action', restores===1);
+
+
+    p.run('globalThis.frBad = frEnc({v:3,hn:"<img src=x>",hshort:"HFC",hs:70,hm:"balanced"})');
+    check('friend code data cannot inject markup into the match screen', p.run('frDec(frBad) === null'));
+    const longCode=p.run('frEnc({v:2,hn:"Old FC",hshort:"OLD",hs:70,hm:"balanced",hstl:"possession",x:10})');
+    p.ctx.Cloud.signedIn=()=>false;
+    const old=await p.ctx.flResolveFriend(longCode);
+    check('existing offline friend codes work without sign-in or a server', old && old.hn==='Old FC');
+    const blocked=await p.ctx.flResolveFriend('123456');
+    check('a short friend code requires account sign-in', blocked === null);
+
   }
 
   console.log('\n' + '-'.repeat(58));

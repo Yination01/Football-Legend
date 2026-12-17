@@ -109,6 +109,7 @@ function makeHarness(opts) {
   let inAuthCallback = false, authReentries = 0;
   let user = opts.signedIn === false ? null : { id: 'u-1', email: 'legend@example.com' };
   let verdicts = opts.fetch || (() => 200);
+  let readSave = () => Promise.resolve({ data: null, error: null });
 
   const session = () => (user ? { user: user, access_token: 'jwt-1' } : null);
   global.localStorage = {
@@ -147,7 +148,7 @@ function makeHarness(opts) {
       getUser: () => { if (inAuthCallback) authReentries++; return Promise.resolve(opts.userError ? { data:{user:null}, error:{message:"temporary auth failure"} } : { data: { user: user } }); },
       signOut: () => { signOuts++; return Promise.resolve(); },
     },
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }) }) }),
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => readSave() }) }) }),
   };
   global.window.supabase = { createClient: () => fakeSb };
   delete global.Cloud;
@@ -156,6 +157,7 @@ function makeHarness(opts) {
     Cloud: global.Cloud, calls: calls, store: store, logs: logs, alerts: alerts, toasts: toasts, signOuts: () => signOuts,
     docHandlers: docHandlers, winHandlers: winHandlers,
     setFetch: f => { verdicts = f; },
+    setRead: f => { readSave = f; },
     setUser: u => { user = u; },
     signIn: u => { user = u; if (winHandlers.authChange) { inAuthCallback=true; try { winHandlers.authChange('SIGNED_IN', { user: u }); } finally { inAuthCallback=false; } } },
     authReentries: () => authReentries,
@@ -358,6 +360,16 @@ function makeHarness(opts) {
   await auth.Cloud.syncNow();
   check('sync 401 reports a cloud authentication failure without signing out', auth.signOuts() === 0 && auth.Cloud.signedIn() && auth.alerts.length >= 2 && !/session expired/i.test(auth.alerts.at(-1)));
   auth.restoreWarn();
+
+  const race = makeHarness({bal:{name:'Local career',season:1}}); await settle(12);
+  let releaseRead, confirmations=0, writes=0;
+  race.setRead(() => new Promise(resolve => { releaseRead=resolve; }));
+  global.confirm=()=>{confirmations++; return true}; global.save=()=>{writes++};
+  const pendingRestore=race.Cloud.restoreCloudSave(); await settle(8);
+  race.signIn({id:'u-2',email:'second@example.com'});
+  releaseRead({data:{bal_save:{name:'First account career',season:3}},error:null}); await pendingRestore;
+  check('changing accounts while a cloud restore is in flight never prompts or overwrites local progress', confirmations===0 && writes===0 && global.S.name==='Local career');
+  delete global.save; race.restoreWarn();
 
   /* -------- API surface / no-throw guarantees -------- */
   check('#18 unknown modes are refused and never throw', h7.Cloud.autoSync('bogus') === false);

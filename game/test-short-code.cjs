@@ -1,0 +1,30 @@
+// Local PostgreSQL security checks for the short-code RPC. No real database is touched.
+const assert = require('assert');
+const fs = require('fs');
+const { PGlite } = require('@electric-sql/pglite');
+(async () => {
+  const sql = fs.readFileSync('supabase/short-codes.sql', 'utf8');
+  const db = new PGlite();
+  await db.exec("create role anon; create role authenticated; create role service_role; create table public.saves (uid uuid primary key, bal_save jsonb, ml_save jsonb);");
+  await db.exec(sql);
+  await db.exec("insert into public.saves(uid,bal_save) values ('00000000-0000-4000-8000-000000000001','{}')");
+  const a='00000000-0000-4000-8000-000000000001', b='00000000-0000-4000-8000-000000000002';
+  const rpc = async (uid, action, kind, code, payload=null) => (await db.query('select public.fl_short_code($1,$2,$3,$4,$5) as r',[uid,action,kind,code,payload])).rows[0].r;
+  let r=await rpc(a,'create','friend','123456','QUJD'); assert.equal(r.ok,true,'friend code created');
+  r=await rpc(b,'resolve','friend','123456'); assert.equal(r.payload,'QUJD','another signed-in user can resolve friend code');
+  r=await rpc(b,'create','friend','123456','REVG'); assert.equal(r.error,'collision','active code collisions never overwrite');
+  r=await rpc(a,'create','backup','654321'); assert.equal(r.ok,true,'account with cloud save can issue backup code');
+  r=await rpc(b,'resolve','backup','654321'); assert.equal(r.error,'not_found','other account cannot use backup code');
+  r=await rpc(a,'resolve','backup','654321'); assert.equal(r.ok,true,'same account can resolve backup code'); assert.equal(r.payload,undefined,'backup code never returns save data');
+  await db.exec("update public.fl_short_codes set expires_at=now()-interval '1 second' where code='123456'");
+  r=await rpc(b,'resolve','friend','123456'); assert.equal(r.error,'not_found','expired code is not usable');
+  r=await rpc(b,'create','backup','000123'); assert.equal(r.error,'no_backup','no code is issued for a missing backup');
+  const c='00000000-0000-4000-8000-000000000003';
+  for(let i=0;i<5;i++) assert.equal((await rpc(c,'resolve','friend','000000')).error,'not_found');
+  assert.equal((await rpc(c,'resolve','friend','000000')).error,'rate_limited','failed guesses are rate limited');
+  await db.exec('set role authenticated');
+  await assert.rejects(()=>db.query('select * from public.fl_short_codes'));
+  await assert.rejects(()=>db.query('select public.fl_short_code($1,$2,$3,$4,$5)',[a,'resolve','backup','654321',null]));
+  await db.exec('reset role');
+  console.log('14 passed, 0 failed'); await db.close();
+})().catch(e=>{ console.error('FAIL short-code database:',e.message); process.exitCode=1; });

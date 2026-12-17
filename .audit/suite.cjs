@@ -216,6 +216,15 @@ runStep('Wave 5: the owner fix round of December 2026, screens run and pressed (
   return parseInt(m[1], 10);
 });
 
+for (const file of ['test-short-code.cjs', 'test-short-code-edge.cjs']) {
+  runStep('Short-code security: ' + file, () => {
+    const out = execSync('node ' + file, { cwd: path.join(ROOT, 'game'), encoding: 'utf8', timeout: 120000 });
+    const m = out.match(/(\d+)\s+passed,\s+(\d+)\s+failed/);
+    if (!m || Number(m[2])) throw new Error('short-code test failed: ' + out);
+    return Number(m[1]);
+  });
+}
+
 // 4. Summary & Build State
 banner('4. Audit Summary & Build State');
 

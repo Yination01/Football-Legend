@@ -28,5 +28,8 @@
     "test:wave3": "node game/test-wave3.js",
     "test:wave4": "node game/test-wave4.js",
     "test:wave5": "node game/test-wave5.js"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
   }
 }

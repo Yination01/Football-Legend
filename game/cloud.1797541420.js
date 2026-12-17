@@ -163,7 +163,7 @@ var Cloud = (function () {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          ...(name === "sync-save" ? { "apikey": FL_CLOUD_ANON } : {}),
+          ...(["sync-save", "short-code"].includes(name) ? { "apikey": FL_CLOUD_ANON } : {}),
           "authorization": "Bearer " + token,
         },
         body: JSON.stringify(body),
@@ -279,9 +279,12 @@ var Cloud = (function () {
       alert("⚠️ Not Signed In\n\nPlease sign in with your Google account in Settings > Account before attempting to restore a cloud save.");
       return Promise.resolve(false);
     }
+    var restoreUid = session.user.id;
+    function sameRestoreAccount() { return !!(session && session.user && session.user.id === restoreUid); }
     toast("⏳ Checking cloud save...");
     return ensureSession().then(function () {
-      return sb.from("saves").select("bal_save, ml_save, bal_updated, ml_updated").eq("uid", session.user.id).maybeSingle()
+      if (!sameRestoreAccount()) throw new Error("account_changed");
+      return sb.from("saves").select("bal_save, ml_save, bal_updated, ml_updated").eq("uid", restoreUid).maybeSingle()
         .then(function (res) {
           if (!res.error && res.data) {
             return res.data;
@@ -296,6 +299,7 @@ var Cloud = (function () {
           });
         });
     }).then(function (sv) {
+      if (!sameRestoreAccount()) throw new Error("account_changed");
       var email = accountEmail() || "Google account";
       var bal = sv && sv.bal_save;
       var ml = sv && sv.ml_save;
@@ -318,6 +322,7 @@ var Cloud = (function () {
 
       var msg = "☁️ Cloud Save Found!\n\nAccount: " + email + "\n\n" + parts.join("\n\n") + "\n\n⚠️ OVERWRITE WARNING:\nRestoring will replace your current local progress on this device with the cloud save.\n\nDo you want to restore this career?";
       if (confirm(msg)) {
+        if (!sameRestoreAccount()) throw new Error("account_changed");
         if (bal) {
           window.S = bal;
           if (typeof save === "function") save();
@@ -339,7 +344,9 @@ var Cloud = (function () {
       var msg = (err && err.message) || String(err || "");
       logCloudError("restoreCloudSave", err);
       var isOffline = (typeof navigator !== "undefined" && navigator.onLine === false);
-      if (isOffline) {
+      if (msg === "account_changed") {
+        alert("Account changed while checking the backup. Your local careers are unchanged. Please try again.");
+      } else if (isOffline) {
         alert("📡 Device Offline\n\nYour device appears to be disconnected from the internet. Please connect and try again.");
       } else if (msg === "session_expired" || /jwt|unauthenticated|token|expired/i.test(msg)) {
         alert("Cloud authentication could not be verified. Your local career is unchanged. Please check your connection and try again. If it continues, reconnect your Google account after making a local backup.");
@@ -637,6 +644,15 @@ var Cloud = (function () {
     }).catch(function () { return { ok: false, msg: "Network error" }; });
   }
 
+  function shortCode(action, kind, value) {
+    if (!signedIn()) return Promise.resolve({ok:false,error:"sign_in_required"});
+    var body = {action:action,kind:kind};
+    if (action === "create" && kind === "friend") body.payload = value;
+    if (action === "resolve") body.code = value;
+    return fn("short-code",body).then(function (r) { return r.body && r.status === 200 ? r.body : {ok:false,error:(r.body && r.body.error) || "unavailable"}; })
+      .catch(function () { return {ok:false,error:"unavailable"}; });
+  }
+  function accountId() { return signedIn() ? session.user.id : null; }
   function accountEmail() { return signedIn() ? (session.user.email || "Google account") : null; }
   function isAdmin() { return admin; }
 
@@ -647,7 +663,7 @@ var Cloud = (function () {
            fetchLeaderboard: fetchLeaderboard, fetchGhosts: fetchGhosts,
            fetchSeasonBoard: fetchSeasonBoard, fetchSeasons: fetchSeasons,
            verifyOwner: verifyOwner, checkAdmin: checkAdmin, isAdmin: isAdmin,
-           accountEmail: accountEmail, restoreCloudSave: restoreCloudSave, syncNow: syncNow,
+           shortCode: shortCode, accountId: accountId, accountEmail: accountEmail, restoreCloudSave: restoreCloudSave, syncNow: syncNow,
            checkCloudStatus: checkCloudStatus };
 })();
 

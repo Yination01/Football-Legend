@@ -4468,7 +4468,30 @@ function friendlyPool() {
   return pool;
 }
 function frEnc(o) { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/, ""); }
-function frDec(c) { try { return JSON.parse(decodeURIComponent(escape(atob((c || "").trim())))); } catch (e) { return null; } }
+function frDec(c) {
+  try {
+    const o = JSON.parse(decodeURIComponent(escape(atob((c || "").trim()))));
+    const name = x => typeof x === "string" && x.length > 0 && x.length <= 80 && !/[<>]/.test(x);
+    const has = (obj, key) => typeof key === "string" && Object.prototype.hasOwnProperty.call(obj, key);
+    const strength = n => typeof n === "number" && Number.isFinite(n) && n >= 1 && n <= 200;
+    if (!o || ![1,2,3].includes(o.v) || !name(o.hn) || !name(o.hshort) || !strength(o.hs) || !has(FR_MENTS,o.hm)) return null;
+    if (o.hstl != null && !has(FR_STYLES,o.hstl)) return null;
+    if (o.an != null && (!name(o.an) || !name(o.ashort) || !strength(o.as) || !has(FR_MENTS,o.am))) return null;
+    if (o.astl != null && !has(FR_STYLES,o.astl)) return null;
+    if ([o.hf,o.af].some(n => n != null && (!Number.isInteger(n) || n < -2 || n > 2))) return null;
+    if (o.sb != null && ![3,4,5,6].includes(o.sb)) return null;
+    if (o.hh != null && typeof o.hh !== "boolean") return null;
+    return o;
+  } catch (e) { return null; }
+}
+async function flResolveFriend(raw) {
+  const code = (raw || "").trim();
+  if (!/^\d{6}$/.test(code)) return frDec(code);
+  if (!window.Cloud || !Cloud.signedIn()) { toast("Sign in to use a short online code"); return null; }
+  const r = await Cloud.shortCode("resolve", "friend", code);
+  if (!r || !r.ok) { toast("Short code unavailable, expired or not found"); return null; }
+  return frDec(r.payload);
+}
 function friendlyScreen() {
   const pool = friendlyPool();
   let tab = "create", myClubI = -1, myMent = "balanced", myStyl = "possession", ch = null, code = "";
@@ -4502,7 +4525,7 @@ function friendlyScreen() {
           <p class="sub" style="margin-top:8px">Your form override (\u25b2\u25bc \u00b7 honest \u00b1str, visible in the odds)</p>
           <div class="optrow">${[-2, -1, 0, 1, 2].map(fv => `<div class="opt ${myForm === fv ? "sel" : ""}" data-frf="${fv}" style="flex:1;font-size:.7rem">${fv > 0 ? "\u25b2".repeat(fv) : fv < 0 ? "\u25bc".repeat(-fv) : "\u2014"}</div>`).join("")}</div>
           <button class="btn" id="frgen" ${myClubI < 0 ? "disabled" : ""}>GET CHALLENGE CODE</button>
-          ${code ? `<p class="sub" style="margin-top:8px">Send this to your friend:</p><textarea readonly style="width:100%;height:70px" onclick="this.select()">${code}</textarea>` : ""}`;
+          ${code ? `<p class="sub" style="margin-top:8px">Send this offline code to your friend:</p><textarea readonly style="width:100%;height:70px" onclick="this.select()">${code}</textarea><button class="btn secondary" id="frshort">GET 6-DIGIT ONLINE CODE</button><p class="sub" id="frshortout">Short codes require sign-in and expire after 30 minutes.</p>` : ""}`;
       } else if (tab === "accept") {
         if (!ch) {
           body = `<h2>\ud83d\udce5 Accept a Challenge</h2>
@@ -4531,7 +4554,7 @@ function friendlyScreen() {
             2\ufe0f\u20e3 Send it over WhatsApp/SMS \u2014 any messenger works, no internet needed in the game.<br>
             3\ufe0f\u20e3 Your friend hits ACCEPT, pastes it, picks their side, plays.<br>
             4\ufe0f\u20e3 They send back the RESULT code \u2014 paste it here to watch the identical match.<br>
-            \ud83d\udd12 Tactics are sealed in the code \u2014 nobody can peek, and both phones simulate the exact same honest match.</p>
+            \ud83d\udd12 Both phones simulate the same honest match. Codes encode settings but are not encrypted; share them only with people you trust.</p>
           </div>`;
       }
       $("#frbox").innerHTML = `
@@ -4557,9 +4580,18 @@ function friendlyScreen() {
         code = frEnc({ v: 3, hn: c.name, hshort: c.short, hs: c.str, hm: myMent, hstl: myStyl, hf: myForm, hh: hostHome, sb: frSubs, x: Math.floor(Math.random() * 1e6) });
         draw();
       };
-      const d = $("#frdecode"); if (d) d.onclick = () => {
-        const o = frDec($("#frin").value);
-        if (!o || ![1, 2, 3].includes(o.v) || !o.hn) { toast("\u274c Invalid code"); return; }
+      const short = $("#frshort"); if (short) short.onclick = async () => {
+        if (!window.Cloud || !Cloud.signedIn()) { toast("Sign in to use short codes"); return; }
+        const originalCode = code;
+        short.disabled = true; const r = await Cloud.shortCode("create", "friend", originalCode);
+        if ($("#frshort") !== short || code !== originalCode) return;
+        const out = $("#frshortout"); if (out) out.textContent = r && r.ok ? "Online code: " + r.code + " (expires in 30 minutes)" : "Short code unavailable. Use the offline code above.";
+        short.disabled = false;
+      };
+      const d = $("#frdecode"); if (d) d.onclick = async () => {
+        const input = $("#frin").value; d.disabled = true; const o = await flResolveFriend(input); d.disabled = false;
+        if ($("#frdecode") !== d || tab !== "accept") return;
+        if (!o || o.an) { toast("\u274c Invalid challenge code"); return; }
         ch = o; myClubI = -1; draw();
       };
       const p = $("#frplay"); if (p) p.onclick = () => {
@@ -4567,8 +4599,9 @@ function friendlyScreen() {
         const R = Object.assign({}, ch, { an: mine.name, ashort: mine.short, as: mine.str, am: myMent, af: myForm }, ch.hstl ? { astl: myStyl } : {});
         startFrMatch(R, "accept");
       };
-      const w = $("#frwatch"); if (w) w.onclick = () => {
-        const o = frDec($("#frin").value);
+      const w = $("#frwatch"); if (w) w.onclick = async () => {
+        const input = $("#frin").value; w.disabled = true; const o = await flResolveFriend(input); w.disabled = false;
+        if ($("#frwatch") !== w || tab !== "replay") return;
         if (!o || !o.an) { toast("\u274c Not a result code"); return; }
         startFrMatch(o, "replay");
       };
@@ -4630,9 +4663,15 @@ function friendlyMatch(Hc, Ac, probs, ctx) {
       decEl.innerHTML = `<div class="scenline">\ud83c\udfc1 ${winner}</div>
         <p class="sub" style="margin:4px 0"><b>${Hc.short} ${r.gH} - ${r.gA} ${Ac.short}</b> \u00b7 odds were ${probs.home}%/${probs.draw}%/${probs.away}% \u2014 honest engine${isGhost ? " \u00b7 Ghost PvP (AI ran their tactics)" : ", both phones see the identical match"}.</p>
         ${ctx.duelTxt ? `<p class="sub">${ctx.duelTxt}</p>` : ""}
-        ${resCode ? `<p class="sub">\ud83d\udce4 Send this RESULT CODE back so they can watch:</p><textarea readonly style="width:100%;height:64px" onclick="this.select()">${resCode}</textarea>` : ""}
+        ${resCode ? `<p class="sub">\ud83d\udce4 Send this RESULT CODE back so they can watch:</p><textarea readonly style="width:100%;height:64px" onclick="this.select()">${resCode}</textarea><button class="btn secondary" id="frshortres">GET 6-DIGIT ONLINE RESULT</button><p class="sub" id="frshortresout">Requires sign-in; expires in 30 minutes.</p>` : ""}
         <button class="btn" id="fragain">${isGhost ? "\u2b05 GHOST PvP" : "\u2b05 FRIEND MATCH HUB"}</button>
         <button class="btn secondary" id="frmenu">MAIN MENU</button>`;
+      const shortResult = $("#frshortres"); if (shortResult) shortResult.onclick = async () => {
+        if (!window.Cloud || !Cloud.signedIn()) { toast("Sign in to use short codes"); return; }
+        shortResult.disabled = true; const response = await Cloud.shortCode("create", "friend", resCode);
+        const out = $("#frshortresout"); if (out) out.textContent = response && response.ok ? "Online result code: " + response.code + " (expires in 30 minutes)" : "Short code unavailable. Use the offline code above.";
+        shortResult.disabled = false;
+      };
       $("#fragain").onclick = () => render(isGhost ? ghostScreen : friendlyScreen);
       $("#frmenu").onclick = () => render(menuScreen);
     }
@@ -4850,6 +4889,24 @@ function settingsScreen() {
     $("#errclear").onclick = () => { localStorage.removeItem("flErrLog"); toast("Log cleared"); render(settingsScreen); };
     $("#tgcut").onclick = () => { setSet("cutscenes", !(getSet().cutscenes !== false)); render(settingsScreen); };
     $("#tgmode").onclick = () => { setSet("longCommentary", getSet().longCommentary === 1 ? 0 : 1); render(settingsScreen); }; // #4 default commentary mode
+    const shortBak = $("#shortbackup"); if (shortBak) shortBak.onclick = async () => {
+      if (!window.Cloud || !Cloud.signedIn()) { toast("Sign in to the backup account first"); return; }
+      const uid = Cloud.accountId();
+      shortBak.disabled = true; const r = await Cloud.shortCode("create", "backup"); shortBak.disabled = false;
+      if ($("#shortbackup") !== shortBak) return;
+      if (!uid || Cloud.accountId() !== uid) { toast("Account changed. Try again."); return; }
+      const out = $("#shortbackupout"); if (out) out.textContent = r && r.ok ? "Recovery code: " + r.code + " (expires in 30 minutes)" : "No cloud backup found or short codes unavailable. Your local careers are unchanged.";
+    };
+    const shortRestore = $("#shortrestore"); if (shortRestore) shortRestore.onclick = async () => {
+      if (!window.Cloud || !Cloud.signedIn()) { toast("Sign in to the same backup account first"); return; }
+      const code = $("#shortbakin").value.trim(); if (!/^\d{6}$/.test(code)) { toast("Enter the six-digit code"); return; }
+      const uid = Cloud.accountId();
+      shortRestore.disabled = true; const r = await Cloud.shortCode("resolve", "backup", code); shortRestore.disabled = false;
+      if ($("#shortrestore") !== shortRestore) return;
+      if (!uid || Cloud.accountId() !== uid) { toast("Account changed. No career was restored."); return; }
+      if (!r || !r.ok) { toast("Code unavailable, expired or not found for this account"); return; }
+      Cloud.restoreCloudSave();
+    };
     $("#mkbak").onclick = () => {
       const pack = { v: 1, t: Date.now(), bal: localStorage.getItem(SAVE_KEY), ml: localStorage.getItem("footballLegendML_v1"), daily: localStorage.getItem(FL_DAILY_KEY) };
       $("#bakout").value = btoa(unescape(encodeURIComponent(JSON.stringify(pack))));
@@ -4955,6 +5012,9 @@ function settingsScreen() {
       <p class="sub">In the app, saves are protected automatically: a backup file in your phone's <b>Documents/FootballLegend</b> folder (survives uninstall \u2014 you'll be offered a restore on reinstall) plus Android's own app backup. The code below is a third option for moving between devices.</p>
       <div class="kv"><span>BaL save</span><b>${localStorage.getItem(SAVE_KEY) ? kb(localStorage.getItem(SAVE_KEY)) + " KB" : "none"}</b></div>
       <div class="kv"><span>ML save</span><b>${localStorage.getItem("footballLegendML_v1") ? kb(localStorage.getItem("footballLegendML_v1")) + " KB" : "none"}</b></div>
+      <p class="sub">Optional online recovery: the same Google account is required on both devices. The short code expires in 30 minutes and points to your existing cloud backup, not a copy of local progress. Sync first.</p>
+      <button class="btn secondary" id="shortbackup">GET 6-DIGIT RECOVERY CODE</button><p class="sub" id="shortbackupout"></p>
+      <input id="shortbakin" inputmode="numeric" maxlength="6" placeholder="six-digit recovery code" /> <button class="btn secondary" id="shortrestore">RESTORE ONLINE</button>
       <button class="btn" id="mkbak">\ud83d\udce4 GET BACKUP CODE</button>
       <textarea id="bakout" readonly style="width:100%;height:64px;display:none;margin-top:6px" onclick="this.select()"></textarea>
       <p class="sub" style="margin-top:10px">Restore from a code:</p>

@@ -167,3 +167,21 @@ account-synchronised: restoring a stale career or switching devices cannot guara
 exactly-once rewards, and device-clock changes are not a secure source of time. Do not market this
 as server-enforced or verified on a phone. Existing cloud validation ceilings can reject high
 balances accumulated without progressing seasons and require a separate cloud-policy decision.
+
+## Optional online short codes (local implementation, not deployed)
+
+The existing long offline challenge, result and backup codes are retained. Signed-in players can
+also request six-digit online friend challenge or result codes, valid for 30 minutes. Short codes
+are not secret or encrypted; friend match content should contain nothing private. A short recovery
+code points to the existing cloud save and works only after signing in to the same account. The
+normal restore preview and overwrite confirmation still apply. Sync the intended career first;
+creating a code does not upload it. Failed lookups are limited per account, not globally across all
+possible accounts, so this is not protection against a distributed guessing attack. A six-digit
+code is never treated as authorization for another person's backup.
+
+The additive SQL migration and new `short-code` edge function require separate owner review and
+Supabase deployment. They have been exercised against an isolated PostgreSQL-compatible test engine
+and a mocked edge runtime, not the live Supabase project. Never deploy or run the SQL until the
+owner resumes guided deployment and existing cloud data and functions are backed up. The game falls
+back to its existing long codes if short codes are unavailable. The `sync-save` fix is still a
+separate, previously paused deployment. Short codes do not resolve the reported live sync failure.
