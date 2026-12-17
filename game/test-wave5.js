@@ -593,6 +593,10 @@ function reader(answer) {
     const packs = p.show('mlPacksScreen'), table = p.run('Object.keys(E.ECON.PACKS).map(k => E.ECON.PACKS[k].table.map(r => r.pct))');
     check('#17 Card Draws still prints the chance of every kind of card in every pack, as the engine holds them', table.length >= 2 && table.every(row => row.every(pct => words(packs).includes(' ' + pct + '%'))), JSON.stringify(table));
     const q = makePage(); q.run('S = newSave("Test Player", "CF", "poacher", "southeuro"); S.age = 31; S.level = 10; save()'); const skills = words(q.show('skillsScreen'));
+    check('Skills explains training time without an unexplained abbreviation', !/\bETA\b/.test(skills) && /week/i.test(skills), skills.slice(0, 300));
+    q.run('S.career.totalApps = 20'); q.show('skillsScreen');
+    const pressed = q.press('[data-learn]');
+    check('Starting skill training gives a plain time estimate', pressed && q.toasts.length > 0 && !/\bETA\b/.test(q.toasts[q.toasts.length - 1]) && /week/i.test(q.toasts[q.toasts.length - 1]), q.toasts.join(' | '));
     const f = q.run('(() => { const c = balTrainCtx(90), T = E.TRAIN; return [Math.round(T.weeklyXP(c)), Math.round(T.ageCurve(c.age) * 100), Math.round(T.coachMul(c.coachLvl) * 100), Math.round(T.minutesFactor(c.minutes) * 100)]; })()');
     check('#17 Skills still shows the weekly XP and the three things it is made of, as the engine works them out', new Set(f.slice(1)).size === 3 && skills.includes(f[0] + ' XP') && f.slice(1).every(pct => skills.includes(pct + '%')), 'engine: ' + f.join(', '));
   }

@@ -99,7 +99,7 @@ Small:
   the squad sort box 24 px high.
 - Small words at the top of tall boxes in Friend Match setup and the Rankings season chips (as point 14 was).
 - Fixtures: the same opponent on two matchdays in a row, 40 of 1,080 club matchdays over six worlds.
-- Skills still says "ETA".
+- Skills said "ETA". The outstanding issues branch gives a time estimate in plain words instead.
 - The three mentalities at half time sit two and one.
 - The Notices and Gifts reads had no time limit. Fixed on the outstanding issues branch: they now use the same 12 second limit as Rankings and Ghost PvP. The checks simulate stalled reads; the change has not been tried on a phone.
 - Manager tags in a league table (`mlManagerOf` in `ml.js`): a club gets a tag when its hash is a multiple of 3, and

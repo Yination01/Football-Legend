@@ -536,7 +536,7 @@ function skillsScreen() {
       if (S.skillPlan) { toast("\u23f8 Finish or cancel the current plan first (" + S.skillPlan.skill + ")"); return; }
       balStartTrain(sk);
       const wks = E.TRAIN.weeksForSkill(sk, balTrainCtx(90));
-      toast("\ud83d\udcc5 Training started: " + sk + " \u00b7 ETA " + wks + " week" + (wks === 1 ? "" : "s") + " at full minutes");
+      toast("\ud83d\udcc5 Training started: " + sk + " \u00b7 about " + wks + " week" + (wks === 1 ? "" : "s") + " at full minutes");
       render(skillsScreen);
     });
     const cp = $("#canceltrain");
@@ -570,7 +570,7 @@ function skillsScreen() {
     ${(() => {
       const ctx = balTrainCtx(90);
       if (!S.skillPlan) return `<div class="panel"><h2>\ud83d\udcc5 Training plan</h2>
-        <p class="sub" style="margin:0">No active plan. Pick a skill below \u2014 learning now takes real weeks of work, and the ETA next to each skill is computed from the formula below.</p>
+        <p class="sub" style="margin:0">No active plan. Pick a skill below \u2014 learning now takes real weeks of work, and the time beside each skill is estimated from the formula below.</p>
         ${balTrainFormulaHTML(ctx)}</div>`;
       const need = E.TRAIN.skillXP(S.skillPlan.skill), done = S.skillPlan.xp || 0;
       const pct = Math.min(100, Math.round(100 * done / need));
@@ -589,7 +589,7 @@ function skillsScreen() {
         const wks = E.TRAIN.weeksForSkill(sk, ctx);
         const active = S.skillPlan && S.skillPlan.skill === sk;
         return `<div class="kv"><span><b>${sk}</b>${learned.includes(sk) ? ' <span class="badge gold">LEARNED</span>' : ""}${active ? ' <span class="badge">IN TRAINING</span>' : ""}<br>
-        <span class="sub">${effects[sk] || ""} \u00b7 <b>${Math.round(E.TRAIN.skillXP(sk) / 60)} weeks</b> base \u00b7 ETA ${wks}w at 90'</span></span>
+        <span class="sub">${effects[sk] || ""} \u00b7 <b>${Math.round(E.TRAIN.skillXP(sk) / 60)} weeks</b> base \u00b7 about ${wks} weeks at 90'</span></span>
         ${learned.includes(sk) || active ? "" : `<button class="btn secondary" data-learn="${sk}" ${learned.length >= slots ? "disabled" : ""}>TRAIN</button>`}</div>`;
       }).join("")}
       <p class="sub">Week costs come from each skill's real engine effect: bigger boost = longer plan (chip shots 12w, finishing 7\u20139w, small helpers 3\u20135w).</p>
