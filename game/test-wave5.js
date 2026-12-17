@@ -807,6 +807,17 @@ function reader(answer) {
     check('#11 in such a season even a scorer with the name of a real person keeps it (he is in the save under it)', heldBefore.every(h => h[0] === h[1]), heldBefore.filter(h => h[0] !== h[1]).map(h => h.join(' gave ')).join(', '));
     const twinBefore = regions.map(r => { const n = R(r).first[3] + ' ' + R(r).last[5]; return [n, E.genPlayerName(dice(r, 3, 5, 16), r, [n], true), r]; });
     check('#11 and a twin among them still gets the next free name of the 16 by 16 of before', twinBefore.every(t => t[1] !== t[0] && inLists(t[1], t[2], true)), twinBefore.map(t => t[0] + ' / ' + t[1]).join(', '));
+    // A rival can have exactly the same name as the player. Their goals must not become the player's.
+    const twin = makePage();
+    const race = twin.run(`(() => {
+      S = newSave('Alex Example', 'CF', 'poacher', 'southeuro');
+      rivalName = () => S.name; Math.random = () => 0;
+      E.simulateMatch = () => ({ gH: 2, gA: 0 });
+      const r = {gH:1,gA:0,rating:7,pGoals:1,pAssists:0,pShots:1,pSaves:0,pTackles:0,staminaEnd:70,minute:90};
+      finishMatch(myNextFixture(), r, {home:40,draw:30,away:30});
+      return { playerGoals:S.myStats.goals, playerCount:S.scorers[S.name], entries:Object.entries(S.scorers) };
+    })()`);
+    check('a same-name rival cannot add goals to the player', race.playerGoals === 1 && race.playerCount === 1 && race.entries.some(([name, goals]) => name !== 'Alex Example' && goals > 0), JSON.stringify(race));
     const next = q.run('(() => { const was = S.season; startNewSeason(); return [was, S.season, S.fullNames === true, Object.keys(S.scorers).length]; })()');
     check('#11 the season after it starts with the whole lists', next[1] === next[0] + 1 && next[2] === true && next[3] === 0 && rivals().some(n => !anyRegion(n, true)), JSON.stringify(next));
   }

@@ -2833,7 +2833,8 @@ function finishMatch(fx, result, displayedProbs) {
         const club = Math.random() < 0.5 ? rr.home : rr.away;
         if (club === S.clubIdx) continue;
         const n = rivalName(club, Math.floor(Math.random() * 3));
-        S.scorers[n] = (S.scorers[n] || 0) + 1;
+        const scorer = n === S.name ? n + " (rival)" : n;
+        S.scorers[scorer] = (S.scorers[scorer] || 0) + 1;
       }
     }
   }

@@ -105,8 +105,8 @@ Small:
 - Manager tags in a league table (`mlManagerOf` in `ml.js`): a club gets a tag when its hash is a multiple of 3, and
   the tag is that hash modulo 24, so only 8 of the 24 tags can ever appear, and two clubs of one table can carry
   the same tag.
-- The goals of the career's rival scorers are stored under their names (`S.scorers`). A rival who carries the
-  player's own name adds his goals to the player's.
+- A rival with the player's own name added his goals to the player's (`S.scorers`). On the outstanding issues branch
+  that rival is recorded separately. Old totals already mixed together cannot be separated with the data saved.
 - `docs/GAME-SPEC.md`, `docs/BUILD.md` and the release checklists were not read against the code in this round.
 
 ## How it was checked
