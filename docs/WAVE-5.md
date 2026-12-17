@@ -116,3 +116,25 @@ Small:
 - Mutants: for every point the real code was broken on purpose, one place at a time, and the new checks had to fail.
 - `npm run test:all` green before every commit. `node game/test-fairness.js` green.
 - Before and after pictures and measurements in a real browser at 320, 360, 390, 412 and 430 px.
+
+## Cloud recovery and backup safety, local follow-up
+
+A player reported that a career was lost after uninstall, followed by no cloud save and immediate
+session-expired messages. The diagnostics do not establish whether a cloud copy exists or why the
+server returned an authentication error. No player account or production database was accessed.
+
+On the outstanding issues branch:
+- The client does not sign a player out just because a cloud request returns 401. Auth callbacks
+  defer additional auth calls, and a temporary auth-service error does not discard a stored session.
+- Automatic uploads wait for a successful cloud check; if a cloud career exists, they pause until
+  restoration or explicit approval of a manual overwrite. A failed check cannot authorize an upload.
+- A rejected automatic backup alerts the player and leaves a diagnostic. The sync-save request includes
+  the public API key; its server-side CORS rules must be deployed before this client is released.
+- Both sync-save source variants report database read and write failures rather than treating a failed
+  read as no save or reporting an unsuccessful write as successful. A new season's reset match count
+  no longer fails the previous-season validation check.
+
+The edge function changes are local only, and require a separate approved Supabase deployment. The
+client has not been published or tested against the real provider or an Android device. Existing
+production builds and the deployed edge function retain their old behaviour until updated. These
+changes do not recover a career that was never saved to cloud or another backup.

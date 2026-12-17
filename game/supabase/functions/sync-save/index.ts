@@ -6,7 +6,7 @@ import { validateBal, validateMl } from "../_shared/validate.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, content-type",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const J = (b: unknown, s = 200) =>
@@ -25,7 +25,8 @@ Deno.serve(async (req) => {
     // service client bypasses RLS — all writes flow through here so validation can't be skipped
     const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-    const { data: prof } = await svc.from("profiles").select("banned").eq("uid", user.id).maybeSingle();
+    const { data: prof, error: profileError } = await svc.from("profiles").select("banned").eq("uid", user.id).maybeSingle();
+    if (profileError) return J({ error: "account check unavailable" }, 503);
     if (prof?.banned) return J({ error: "banned" }, 403);
 
     const body = await req.json();
@@ -34,7 +35,8 @@ Deno.serve(async (req) => {
     if (body.mode === "pull") {
       await svc.from("profiles").update({ last_seen: now }).eq("uid", user.id);
       await svc.rpc("bump_stat", { col: "dau" }); // approximation: one pull per session
-      const { data: save } = await svc.from("saves").select("*").eq("uid", user.id).maybeSingle();
+      const { data: save, error: saveError } = await svc.from("saves").select("*").eq("uid", user.id).maybeSingle();
+      if (saveError) return J({ error: "cloud save unavailable" }, 503);
       const { data: gifts } = await svc.from("inbox").select("id,gift,created_at")
         .eq("uid", user.id).eq("claimed", false).order("created_at");
       return J({ save: save ?? null, gifts: gifts ?? [] });
@@ -56,13 +58,15 @@ Deno.serve(async (req) => {
       const { error } = await svc.from("profiles")
         .upsert({ uid: user.id, player_id: pid, name, last_seen: now }, { onConflict: "uid" });
       if (error) return J({ error: "player id taken" }, 409);
-      await svc.from("saves").upsert({ uid: user.id }, { onConflict: "uid" });
+      const { error: saveError } = await svc.from("saves").upsert({ uid: user.id }, { onConflict: "uid" });
+      if (saveError) return J({ error: "cloud registration unavailable" }, 503);
       await svc.rpc("bump_stat", { col: "new_users" });
       return J({ ok: true });
     }
 
     if (body.mode === "bal" || body.mode === "ml") {
-      const { data: row } = await svc.from("saves").select("*").eq("uid", user.id).maybeSingle();
+      const { data: row, error: readError } = await svc.from("saves").select("*").eq("uid", user.id).maybeSingle();
+      if (readError) return J({ error: "cloud save unavailable" }, 503);
       const prev = body.mode === "bal" ? row?.bal_save : row?.ml_save;
       const v = body.mode === "bal" ? validateBal(body.save, prev) : validateMl(body.save, prev);
       if (!v.ok) {
@@ -74,7 +78,8 @@ Deno.serve(async (req) => {
       const patch: Record<string, unknown> = { uid: user.id };
       if (body.mode === "bal") { patch.bal_save = body.save; patch.bal_updated = now; }
       else { patch.ml_save = body.save; patch.ml_updated = now; }
-      await svc.from("saves").upsert(patch, { onConflict: "uid" });
+      const { error: writeError } = await svc.from("saves").upsert(patch, { onConflict: "uid" });
+      if (writeError) return J({ error: "cloud backup failed" }, 503);
       await svc.rpc("bump_stat", { col: "syncs" });
       return J({ ok: true, at: now });
     }

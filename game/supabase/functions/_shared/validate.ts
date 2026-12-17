@@ -40,7 +40,7 @@ export function validateBal(s: any, prev: any | null): Verdict {
   if (prev && typeof prev === "object") {
     if (num(prev.season) > season) r.push("season went backwards");
     const pApps = num(prev.myStats?.apps ?? prev.apps);
-    if (!isNaN(pApps) && !isNaN(apps) && apps < pApps) r.push("career apps went backwards");
+    if (num(prev.season) === season && !isNaN(pApps) && !isNaN(apps) && apps < pApps) r.push("season apps went backwards");
   }
   return { ok: r.length === 0, reasons: r };
 }

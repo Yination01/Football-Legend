@@ -14,6 +14,7 @@ var Cloud = (function () {
   var admin = false;        // server-confirmed membership in public.admins
   var authCallbackBusy = false;
   var lastSync = { bal: 0, ml: 0 };
+  var syncReady = false, signInCheck = 0; // no upload until cloud state has been checked
 
   function enabled() { return !!(FL_CLOUD_URL && FL_CLOUD_ANON && window.supabase); }
   function signedIn() { return !!(session && session.user); }
@@ -36,7 +37,11 @@ var Cloud = (function () {
       }
       sb.auth.onAuthStateChange(function (_ev, s) {
         session = s;
-        if (s && s.user) onSignedIn();
+        syncReady = false;
+        var eventCheck = ++signInCheck;
+        if (s && s.user) setTimeout(function () {
+          if (eventCheck === signInCheck && session && session.user && session.user.id === s.user.id) onSignedIn();
+        }, 0);
       });
       sb.auth.getSession().then(function (r) {
         session = r.data.session;
@@ -107,6 +112,7 @@ var Cloud = (function () {
   function signOut() {
     if (sb) sb.auth.signOut();
     session = null;
+    syncReady = false; signInCheck++;
     admin = false;
     if (typeof getSet === "function" && typeof setSet === "function" && getSet().ownerSource === "admin") {
       setSet("ownerMode", false);
@@ -132,6 +138,7 @@ var Cloud = (function () {
   function ensureSession() {
     if (!sb) return Promise.resolve(session);
     return sb.auth.getUser().then(function (res) {
+      if (res && res.error) throw res.error;
       if (res && res.data && res.data.user) {
         return sb.auth.getSession().then(function (r) {
           if (r && r.data && r.data.session) session = r.data.session;
@@ -156,6 +163,7 @@ var Cloud = (function () {
         method: "POST",
         headers: {
           "content-type": "application/json",
+          ...(name === "sync-save" ? { "apikey": FL_CLOUD_ANON } : {}),
           "authorization": "Bearer " + token,
         },
         body: JSON.stringify(body),
@@ -183,15 +191,21 @@ var Cloud = (function () {
   }
 
   function onSignedIn() {
-    autoSchedule(0); // #18: a career saved offline uploads as soon as sign-in lands
+    syncReady = false;
+    var check = ++signInCheck, uid = session && session.user && session.user.id;
     // Server-confirmed admins receive the in-app owner surface automatically.
     checkAdmin();
     // register (idempotent) then pull cloud state
     fn("sync-save", { mode: "register", playerId: flPlayerId(), name: (S && S.name) || "Legend" })
       .then(function () { return fn("sync-save", { mode: "pull" }); })
       .then(function (r) {
-        if (r.status !== 200) { if (r.body && r.body.error === "banned") toast("Account suspended"); return; }
-        handlePull(r.body);
+        if (check !== signInCheck || !session || !session.user || session.user.id !== uid) return;
+        if (r.status !== 200 || !r.body || !("save" in r.body)) { if (r.body && r.body.error === "banned") toast("Account suspended"); return; }
+        var sv = r.body.save;
+        var restored = handlePull(r.body);
+        syncReady = restored === true || !(sv && (sv.bal_save || sv.ml_save));
+        if (syncReady) autoSchedule(0);
+        else toast("Cloud backup found. Automatic upload is paused until you restore or confirm a manual backup.");
       })
       .catch(function () { /* offline: fine */ });
   }
@@ -232,9 +246,9 @@ var Cloud = (function () {
           }
           toast("\u2705 Cloud career restored! Reloading...");
           // v1.6 #14: apply the cloud save in place (never reboot mid-session)
-        if (typeof window.flApplyCloudRestore === "function") { window.flApplyCloudRestore(); return; }
+        if (typeof window.flApplyCloudRestore === "function") { window.flApplyCloudRestore(); return true; }
         setTimeout(function () { location.reload(); }, 600);
-          return;
+          return true;
         }
       }
     }
@@ -328,10 +342,7 @@ var Cloud = (function () {
       if (isOffline) {
         alert("📡 Device Offline\n\nYour device appears to be disconnected from the internet. Please connect and try again.");
       } else if (msg === "session_expired" || /jwt|unauthenticated|token|expired/i.test(msg)) {
-        var email = accountEmail() || "Google account";
-        signOut();
-        alert("🔒 Google Sign-In Session Expired\n\nYour sign-in session for " + email + " has expired on this device.\n\nWe have reset the expired session. Please tap 'SIGN IN WITH GOOGLE' to sign back in.\n\n⚠️ IMPORTANT: If your career was saved under another Google account (e.g. speedymanspeed@gmail.com), be sure to select THAT Google account when signing in!");
-        if (typeof render === "function" && typeof settingsScreen === "function") render(settingsScreen);
+        alert("Cloud authentication could not be verified. Your local career is unchanged. Please check your connection and try again. If it continues, reconnect your Google account after making a local backup.");
       } else {
         alert("❌ Cloud Restore Error\n\nCould not restore cloud save.\n\nServer/Error Details:\n" + msg + "\n\n(Device Internet: Connected)\nIf this persists, try signing out and signing back in.");
       }
@@ -352,7 +363,20 @@ var Cloud = (function () {
       return Promise.resolve(false);
     }
     toast("⏳ Backing up career to cloud...");
+    var uploadUid = session.user.id;
     return ensureSession().then(function () {
+      if (syncReady) return true;
+      return fn("sync-save", { mode: "pull" }).then(function (r) {
+        if (r.status !== 200 || !r.body || !("save" in r.body)) throw new Error("cloud check unavailable (HTTP " + r.status + ")");
+        var sv = r.body.save;
+        if (sv && ((balPayload && sv.bal_save) || (mlPayload && sv.ml_save)) &&
+            !confirm("A cloud career already exists. This backup will replace it with the career on this device. Continue?")) return false;
+        syncReady = true;
+        return true;
+      });
+    }).then(function (ready) {
+      if (!ready) return false;
+      if (!session || !session.user || session.user.id !== uploadUid) throw new Error("Account changed while checking cloud backup");
       var promises = [];
       if (balPayload) promises.push(fn("sync-save", { mode: "bal", save: balPayload }));
       if (mlPayload) promises.push(fn("sync-save", { mode: "ml", save: mlPayload }));
@@ -365,10 +389,7 @@ var Cloud = (function () {
             return false;
           }
           if (r.status === 401) {
-            var email = accountEmail() || "Google account";
-            signOut();
-            alert("🔒 Google Sign-In Session Expired\n\nYour sign-in session for " + email + " has expired.\n\nPlease tap 'SIGN IN WITH GOOGLE' to reconnect.");
-            if (typeof render === "function" && typeof settingsScreen === "function") render(settingsScreen);
+            alert("Cloud authentication could not be verified. Your local career is unchanged and has not been confirmed as backed up. Check your connection and try again.");
             return false;
           }
           if (r.status !== 200) {
@@ -396,10 +417,7 @@ var Cloud = (function () {
       if (isOffline) {
         alert("📡 Device Offline\n\nYour device appears to be disconnected from the internet. Please connect and try again.");
       } else if (msg === "session_expired" || /jwt|unauthenticated|token|expired/i.test(msg)) {
-        var email = accountEmail() || "Google account";
-        signOut();
-        alert("🔒 Google Sign-In Session Expired\n\nYour sign-in session for " + email + " has expired.\n\nPlease tap 'SIGN IN WITH GOOGLE' to reconnect.");
-        if (typeof render === "function" && typeof settingsScreen === "function") render(settingsScreen);
+        alert("Cloud authentication could not be verified. Your local career is unchanged and has not been confirmed as backed up. Check your connection and try again.");
       } else {
         alert("❌ Cloud Sync Failed\n\nCould not upload career to cloud server.\n\nError details:\n" + msg + "\n\n(Device Internet: Connected)\nIf this persists, try signing out and signing in again.");
       }
@@ -456,7 +474,7 @@ var Cloud = (function () {
   }
   function autoFlush() { // silent; resolves false when there was nothing to do
     if (auto.running) return Promise.resolve(false);
-    if (!signedIn() || !enabled()) return Promise.resolve(false); // re-armed on sign-in / boot
+    if (!signedIn() || !enabled() || !syncReady) return Promise.resolve(false); // check the cloud before uploading
     var due = autoDue();
     if (due > 0) { autoSchedule(due); return Promise.resolve(false); }
     var modes = ["bal", "ml"].filter(function (m) { return !!auto[m]; });
@@ -478,6 +496,8 @@ var Cloud = (function () {
         } else if (r.status === 422) {
           auto[r.mode] = 0; // the server flagged it; retrying the same save would loop forever
           try { console.warn("cloud rejected save (" + r.mode + "):", r.body && r.body.reasons); } catch (e) {}
+          logCloudError("autoSync", new Error("backup_rejected"), { mode: r.mode });
+          toast("Cloud backup was not saved. Make a local backup and check Settings for details.");
         } else {
           retry = true; // 401 (session may refresh) / 5xx / network: keep it queued
         }

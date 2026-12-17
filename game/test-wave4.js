@@ -104,8 +104,9 @@ function makeHarness(opts) {
   timers = []; tseq = 1;
   const store = opts.store || {};
   const calls = [];
-  const logs = [];
+  const logs = [], alerts = [], toasts = []; let signOuts = 0;
   const winHandlers = {}, docHandlers = {};
+  let inAuthCallback = false, authReentries = 0;
   let user = opts.signedIn === false ? null : { id: 'u-1', email: 'legend@example.com' };
   let verdicts = opts.fetch || (() => 200);
 
@@ -120,7 +121,7 @@ function makeHarness(opts) {
   global.location = { search: '', pathname: '/game/', href: 'https://example.com/game/' };
   global.document = { hidden: false, title: 'FL', addEventListener: (e, f) => { docHandlers[e] = f; } };
   global.addEventListener = (e, f) => { winHandlers[e] = f; };
-  global.alert = () => {}; global.confirm = () => false; global.toast = () => {};
+  global.alert = x => alerts.push(String(x)); global.confirm = () => false; global.toast = x => toasts.push(String(x));
   global.flPlayerId = () => 'FL-TEST-0001';
   global.flMirror = () => {};
   global.flApplyGift = () => {};
@@ -129,10 +130,10 @@ function makeHarness(opts) {
   console.warn = function () { logs.push(Array.prototype.join.call(arguments, ' ')); };
   global.fetch = function (url, init) {
     const body = init && init.body ? JSON.parse(init.body) : {};
-    calls.push({ url: url, mode: body.mode, save: body.save, auth: (init && init.headers && init.headers.authorization) || '' });
+    calls.push({ url: url, mode: body.mode, save: body.save, auth: (init && init.headers && init.headers.authorization) || '', apikey: (init && init.headers && init.headers.apikey) || '' });
     const v = verdicts(url, body);
     if (v === 'throw') return Promise.reject(new Error('network down'));
-    const payload = body.mode === 'pull' ? { save: null, gifts: [] } : (body.mode === 'register' ? { ok: true } : { ok: true });
+    const payload = body.mode === 'pull' ? { save: opts.cloudSave || null, gifts: [] } : (body.mode === 'register' ? { ok: true } : { ok: true });
     return Promise.resolve({ status: v, text: () => Promise.resolve(JSON.stringify(v === 200 ? payload : { error: 'forced', reasons: ['forced'] })) });
   };
   global.setTimeout = function (fn, ms) { const t = { id: tseq++, at: clock + Math.max(0, ms || 0), fn: fn }; timers.push(t); return t.id; };
@@ -143,7 +144,8 @@ function makeHarness(opts) {
     auth: {
       onAuthStateChange: cb => { winHandlers.authChange = cb; },
       getSession: () => Promise.resolve({ data: { session: session() } }),
-      getUser: () => Promise.resolve({ data: { user: user } }),
+      getUser: () => { if (inAuthCallback) authReentries++; return Promise.resolve(opts.userError ? { data:{user:null}, error:{message:"temporary auth failure"} } : { data: { user: user } }); },
+      signOut: () => { signOuts++; return Promise.resolve(); },
     },
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }) }) }),
   };
@@ -151,11 +153,12 @@ function makeHarness(opts) {
   delete global.Cloud;
   (0, eval)(cloudSrc.replace('"use strict";', '').replace(/^(const|let) /gm, 'var ')); // eslint-disable-line no-eval
   return {
-    Cloud: global.Cloud, calls: calls, store: store, logs: logs,
+    Cloud: global.Cloud, calls: calls, store: store, logs: logs, alerts: alerts, toasts: toasts, signOuts: () => signOuts,
     docHandlers: docHandlers, winHandlers: winHandlers,
     setFetch: f => { verdicts = f; },
     setUser: u => { user = u; },
-    signIn: u => { user = u; if (winHandlers.authChange) winHandlers.authChange('SIGNED_IN', { user: u }); },
+    signIn: u => { user = u; if (winHandlers.authChange) { inAuthCallback=true; try { winHandlers.authChange('SIGNED_IN', { user: u }); } finally { inAuthCallback=false; } } },
+    authReentries: () => authReentries,
     timerCount: () => timers.length,
     restoreWarn: () => { console.warn = realWarn; },
   };
@@ -175,6 +178,7 @@ function makeHarness(opts) {
   check('#18 exactly one upload fires after the debounce', h.calls.length === 1 && h.calls[0].mode === 'bal');
   check('#18 the upload carries the live save and the user JWT',
     !!h.calls[0].save && h.calls[0].save.name === 'Testman' && h.calls[0].auth === 'Bearer jwt-1');
+  check('edge requests include the public API key alongside the user JWT', !!h.calls[0].apikey);
   check('#18 the queue clears after a 200 and the failure counter resets',
     h.Cloud.pendingSync().bal === 0 && h.Cloud.pendingSync().tries === 0);
 
@@ -224,17 +228,18 @@ function makeHarness(opts) {
     h3.calls.some(c => c.mode === 'bal') && h3.Cloud.pendingSync().bal === 0);
 
   /* -------- a rejected save is dropped once (no infinite retry loop) -------- */
-  const h4 = makeHarness({ store: {}, bal: { name: 'Rejected' }, fetch: () => 422 });
+  const h4 = makeHarness({ store: {}, bal: { name: 'Rejected' }, fetch: (_url, body) => body.mode === 'register' || body.mode === 'pull' ? 200 : 422 });
   await settle(12);
   h4.calls.length = 0;
   h4.Cloud.autoSync('bal');
   await advance(7000);
   check('#18 a server-rejected save is dropped once, in the error log, and never retried',
     h4.Cloud.pendingSync().bal === 0 && h4.timerCount() === 0 && h4.logs.some(l => /rejected save/.test(l)));
+  check('a rejected automatic backup tells the player it was not saved online', h4.toasts.some(t=>/backup/i.test(t) && /not|fail|reject/i.test(t)));
   h4.restoreWarn();
 
   /* -------- an expired session keeps the career queued -------- */
-  const h5 = makeHarness({ store: {}, fetch: () => 401 });
+  const h5 = makeHarness({ store: {}, fetch: (_url, body) => body.mode === 'register' || body.mode === 'pull' ? 200 : 401 });
   await settle(12);
   h5.calls.length = 0;
   localStorage.setItem('footballLegendML_v1', JSON.stringify({ clubName: 'Expiry FC', season: 2, squad: [] }));
@@ -251,7 +256,8 @@ function makeHarness(opts) {
   check('#18 signed out: no traffic, and the finished match stays queued',
     h6.calls.length === 0 && h6.Cloud.pendingSync().bal > 0);
   h6.signIn({ id: 'u-9', email: 'later@example.com' });
-  await advance(1000);
+  check('sign in does not call Supabase auth while inside its auth callback', h6.authReentries() === 0);
+  await settle(12); await advance(1000);
   check('#18 signing in flushes what was queued while signed out',
     h6.calls.some(c => c.mode === 'bal') && h6.Cloud.pendingSync().bal === 0);
 
@@ -276,6 +282,82 @@ function makeHarness(opts) {
   await advance(1000);
   check('#18 coming back online retries at once, without waiting for the next match',
     h7.Cloud.pendingSync().ml === 0 && h7.calls[h7.calls.length - 1].mode === 'ml');
+
+  /* Season stats reset at rollover; an old save must not cause a valid new season to be rejected. */
+  for (const path of ['./supabase/functions/_shared/validate.ts', './supabase/functions/sync-save/index.merged.ts']) {
+    let validator = fs.readFileSync(path, 'utf8');
+    validator = validator.slice(validator.indexOf('const STAT_KEYS'), validator.indexOf('const cors =') < 0 ? undefined : validator.indexOf('const cors ='))
+      .replace(/export /g, '').replace(/: unknown/g, '').replace(/: number/g, '').replace(/: any \| null/g, '').replace(/: any/g, '')
+      .replace(/: Verdict/g, '').replace(/: string\[\]/g, '');
+    const validate = new Function(validator + '; return validateBal;')();
+    const before = {season:1,age:17,stats:{},myStats:{apps:18,goals:3}};
+    const next = {season:2,age:18,stats:{},myStats:{apps:0,goals:0}};
+    check(path + ' accepts legitimate season rollover', validate(next,before).ok);
+    const backwards = {season:1,age:17,stats:{},myStats:{apps:3,goals:0}};
+    check(path + ' still rejects an in-season rollback', !validate(backwards,before).ok);
+  }
+
+  /* Exercise both deployed-source forms against a fake database, not production. */
+  for (const source of ['index.ts', 'index.merged.ts']) {
+    let code = fs.readFileSync('./supabase/functions/sync-save/' + source, 'utf8');
+    code = code.slice(code.indexOf('const cors ='))
+      .replace(/Deno\.env\.get\(([^)]+)\)!/g, 'Deno.env.get($1)')
+      .replace('(b: unknown, s = 200)', '(b, s = 200)')
+      .replace('const ids: string[]', 'const ids')
+      .replace('const patch: Record<string, unknown>', 'const patch');
+    check(source + ' allows the API key in browser preflight', /Access-Control-Allow-Headers[^\n]*apikey/i.test(code));
+    let handler, failTable = '', failAction = '', writes = 0;
+    const fake = { auth:{getUser:async()=>({data:{user:{id:'test-user'}}})}, rpc:async()=>({data:null,error:null}),
+      from(table) {
+        let action = 'read';
+        const result = () => ({data:null, error:table===failTable && action===failAction ? {message:'simulated database failure'} : null});
+        const q = { select(){return q}, eq(){return q}, in(){return q}, order(){return Promise.resolve(result())},
+          maybeSingle(){return Promise.resolve(result())}, update(){action='update';return q},
+          upsert(){action='upsert';writes++;return Promise.resolve(result())}, insert(){return Promise.resolve(result())},
+          then(resolve,reject){return Promise.resolve(result()).then(resolve,reject)} }; return q;
+      }};
+    const deno = {env:{get:()=> 'fake'},serve:fn=>{handler=fn}};
+    new Function('createClient','Deno','validateBal','validateMl',code)(()=>fake,deno,()=>({ok:true}),()=>({ok:true}));
+    const call = async mode => { const r=await handler(new Request('https://example.test', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,playerId:'FL-TEST-0001',save:{}})})); return r.status; };
+    failTable='saves'; failAction='read'; writes=0;
+    check(source + ' does not claim a failed cloud read is an empty save', (await call('pull')) >= 500);
+    check(source + ' never writes over an unreadable previous save', (await call('bal')) >= 500 && writes === 0);
+    failAction='upsert'; writes=0;
+    check(source + ' does not claim a failed upload succeeded', (await call('bal')) >= 500);
+    check(source + ' reports a failed registration save row', (await call('register')) >= 500);
+    failTable='profiles'; failAction='read';
+    check(source + ' fails closed if the account status cannot be checked', (await call('pull')) >= 500);
+  }
+
+  /* A newly signed-in device must not replace another career without consent. */
+  const conflict = makeHarness({signedIn:false, bal:{name:'New career',season:1}, cloudSave:{bal_save:{name:'Old career',season:5,matchday:10}}});
+  await settle(12); conflict.Cloud.autoSync('bal'); await advance(7000);
+  conflict.signIn({id:'different-account', email:'test@example.com'}); await advance(1000);
+  check('sign in does not auto-upload over a different cloud career', !conflict.calls.some(c=>c.mode==='bal') && conflict.Cloud.pendingSync().bal > 0);
+  await conflict.Cloud.syncNow();
+  check('manual upload does not overwrite an existing cloud career after cancellation', !conflict.calls.some(c=>c.mode==='bal') && conflict.Cloud.pendingSync().bal > 0);
+  global.confirm=()=>true; await conflict.Cloud.syncNow();
+  check('explicit approval allows a manual upload after a cloud conflict', conflict.calls.some(c=>c.mode==='bal'));
+  conflict.restoreWarn();
+  const unavailable = makeHarness({signedIn:false,bal:{name:'Test',season:1},fetch:(_u,b)=>b.mode==='pull'?503:200});
+  await settle(12); unavailable.Cloud.autoSync('bal'); unavailable.signIn({id:'u',email:'test@example.com'});
+  await settle(12); await advance(10000); await unavailable.Cloud.syncNow();
+  check('a failed cloud check blocks both automatic and manual uploads', !unavailable.calls.some(c=>c.mode==='bal') && unavailable.Cloud.pendingSync().bal > 0);
+  unavailable.restoreWarn();
+
+  const temporary = makeHarness({userError:true});
+  await settle(12); const temporaryStatus = await temporary.Cloud.checkCloudStatus();
+  check('a temporary auth service error does not discard a stored session', temporary.Cloud.signedIn() && temporaryStatus.ok && temporary.signOuts() === 0);
+  temporary.restoreWarn();
+
+  /* A server 401 is not proof a Google session expired and must not sign the user out. */
+  const auth = makeHarness({ bal: { name:'Cloud user', season:2 } });
+  await settle(12); global.navigator.onLine = true; auth.setFetch(() => 401);
+  await auth.Cloud.restoreCloudSave();
+  check('restore 401 reports a cloud authentication failure without signing out', auth.signOuts() === 0 && auth.Cloud.signedIn() && auth.alerts.length && !/session expired/i.test(auth.alerts.at(-1)));
+  await auth.Cloud.syncNow();
+  check('sync 401 reports a cloud authentication failure without signing out', auth.signOuts() === 0 && auth.Cloud.signedIn() && auth.alerts.length >= 2 && !/session expired/i.test(auth.alerts.at(-1)));
+  auth.restoreWarn();
 
   /* -------- API surface / no-throw guarantees -------- */
   check('#18 unknown modes are refused and never throw', h7.Cloud.autoSync('bogus') === false);

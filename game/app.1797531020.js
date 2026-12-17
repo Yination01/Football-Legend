@@ -4848,7 +4848,7 @@ function settingsScreen() {
       ${window.Cloud && Cloud.enabled() ? (Cloud.signedIn()
         ? `<div class="kv"><span>\u2601\ufe0f Cloud</span><b style="color:#7fd67f">\u2705 ${Cloud.accountEmail()}</b></div>
            <div class="kv" id="cloudstatusrow"><span>Cloud save info</span><b id="cloudstatusval" style="color:var(--sub);font-size:.82rem">checking...</b></div>
-           <p class="sub">Saves sync automatically after matchdays. Tap below to manually restore your cloud career or backup now.</p>
+           <p class="sub">Saves can sync after matchdays. If a cloud career already exists, review it before automatic backup resumes. Tap below to restore or back up now.</p>
            <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
              <button class="btn secondary" id="cloudrestore" style="flex:1">\ud83d\udce5 RESTORE CLOUD SAVE</button>
              <button class="btn secondary" id="cloudsync" style="flex:1">\u2601\ufe0f SYNC TO CLOUD</button>
