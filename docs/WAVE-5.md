@@ -98,7 +98,8 @@ Small:
 - Sizes: card chips 9.3 px, attribute labels 9.9 px, badges 10.4 px, the Commentary and 2D Live buttons 33 px high,
   the squad sort box 24 px high.
 - Small words at the top of tall boxes in Friend Match setup and the Rankings season chips (as point 14 was).
-- Fixtures: the same opponent on two matchdays in a row, 40 of 1,080 club matchdays over six worlds.
+- Fixtures could put the same opponent on two matchdays in a row. The outstanding issues branch shuffles the first
+  leg and mirrors it in the second. Existing saved fixture lists stay as they are; new seasons use the new order.
 - Skills said "ETA". The outstanding issues branch gives a time estimate in plain words instead.
 - The three mentalities at half time sit two and one.
 - The Notices and Gifts reads had no time limit. Fixed on the outstanding issues branch: they now use the same 12 second limit as Rankings and Ghost PvP. The checks simulate stalled reads; the change has not been tried on a phone.

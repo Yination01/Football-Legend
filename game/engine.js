@@ -1217,13 +1217,14 @@ function makeFixtures(clubIdxs, rng) {
     first.push(md);
     arr = [arr[0]].concat([arr[n - 1]], arr.slice(1, n - 1));
   }
-  const second = first.map(md => md.map(([a, b]) => [b, a]));
-  const all = first.concat(second);
-  for (let i = all.length - 1; i > 0; i--) {
+  // Shuffle the first leg as whole rounds, then mirror it in the second leg.
+  // Every pair still meets home and away, without immediate return matches in normal leagues.
+  for (let i = first.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
-    [all[i], all[j]] = [all[j], all[i]];
+    [first[i], first[j]] = [first[j], first[i]];
   }
-  return all;
+  const second = first.map(md => md.map(([a, b]) => [b, a]));
+  return first.concat(second);
 }
 
 // ---------- World generation ----------

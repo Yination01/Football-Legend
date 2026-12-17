@@ -103,6 +103,25 @@ for (const [h, a] of pairs) {
 }
 
 
+// Two legs must not put the same opponent on consecutive matchdays.
+{
+  let repeats = 0, incomplete = 0, tested = 0;
+  for (let seed = 0; seed < 12; seed++) for (const league of E.makeGalaxy('fixture-' + seed).leagues) {
+    const n = league.clubs.length, seen = new Set(), prev = {};
+    for (const matches of league.fixtures) for (const [home, away] of matches) {
+      for (const [team, opponent] of [[home, away], [away, home]]) {
+        if (prev[team] === opponent) repeats++;
+        prev[team] = opponent;
+      }
+      seen.add(home + '>' + away);
+    }
+    if (seen.size !== n * (n - 1)) incomplete++;
+    tested++;
+  }
+  check('fixtures do not repeat an opponent on consecutive league matchdays', tested === 72 && repeats === 0, repeats + ' repeated opponents');
+  check('both legs retain every home and away fixture', tested === 72 && incomplete === 0, incomplete + ' incomplete leagues');
+}
+
 // --- 9. Interactive core: decisions actually occur and resolve ---
 {
   const m = E.createMatch(E.STARTER_CLUBS[0], E.STARTER_CLUBS[4], {
