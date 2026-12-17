@@ -102,9 +102,8 @@ Small:
 - Skills said "ETA". The outstanding issues branch gives a time estimate in plain words instead.
 - The three mentalities at half time sit two and one.
 - The Notices and Gifts reads had no time limit. Fixed on the outstanding issues branch: they now use the same 12 second limit as Rankings and Ghost PvP. The checks simulate stalled reads; the change has not been tried on a phone.
-- Manager tags in a league table (`mlManagerOf` in `ml.js`): a club gets a tag when its hash is a multiple of 3, and
-  the tag is that hash modulo 24, so only 8 of the 24 tags can ever appear, and two clubs of one table can carry
-  the same tag.
+- Manager tags in a league table (`mlManagerOf` in `ml.js`) used only 8 of the 24 tags and could repeat in one table.
+  The outstanding issues branch assigns distinct tags within the table and can use all 24; club eligibility is unchanged.
 - A rival with the player's own name added his goals to the player's (`S.scorers`). On the outstanding issues branch
   that rival is recorded separately. Old totals already mixed together cannot be separated with the data saved.
 - `docs/GAME-SPEC.md`, `docs/BUILD.md` and the release checklists were not read against the code in this round.

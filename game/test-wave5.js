@@ -873,6 +873,24 @@ function reader(answer) {
     check('#1 from the real game/cloud.js it takes the address the game uses', liveUrl.length > 10 && real.calls.includes(liveUrl + '/rest/v1/'));
   }
 
+  {
+    const p = makePage();
+    const sample = p.run(`(() => {
+      const used = new Set(); let repeated = 0, selected = 0, unstable = 0;
+      for (let season=1; season<=80; season++) {
+        const clubs=Array.from({length:18},(_,i)=>({name:'Test club '+i}));
+        M={seed:'manager-test',season,world:{clubs}};
+        const names=clubs.map(mlManagerOf).filter(Boolean); selected+=names.length;
+        repeated+=names.length-new Set(names).size;
+        for (const n of names) used.add(n);
+        if (clubs.some(c=>mlManagerOf(c)!==mlManagerOf(c))) unstable++;
+      }
+      return {repeated,selected,unstable,used:used.size};
+    })()`);
+    check('AI managers in one table do not share a tag', sample.selected > 0 && sample.repeated === 0 && sample.unstable === 0, JSON.stringify(sample));
+    check('AI manager tag choice can use the whole tag list', sample.used === 24, JSON.stringify(sample));
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }

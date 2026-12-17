@@ -49,7 +49,11 @@ function mlManagerOf(club) {
   if (!club || club.founded) return null;
   const h = E.hashSeed(M.seed + ":mgrclub:" + M.season + ":" + club.name);
   if (h % 3 !== 0) return null;
-  return ML_MGR_TAGS[h % ML_MGR_TAGS.length];
+  const clubs = M.world && Array.isArray(M.world.clubs) ? M.world.clubs : [];
+  const eligible = clubs.filter(c => c && !c.founded && E.hashSeed(M.seed + ":mgrclub:" + M.season + ":" + c.name) % 3 === 0);
+  const index = eligible.findIndex(c => c.name === club.name);
+  const offset = E.hashSeed(M.seed + ":mgrtags:" + M.season) % ML_MGR_TAGS.length;
+  return ML_MGR_TAGS[(offset + (index < 0 ? h : index)) % ML_MGR_TAGS.length];
 }
 const ML_POSMAP = { GK:"GK", CB:"DF", LB:"DF", RB:"DF", DMF:"MF", CMF:"MF", AMF:"MF", LWF:"FW", RWF:"FW", SS:"FW", CF:"FW" };
 // Card tiers: better tier = more skills + a real ability. Specials are LC-only.
