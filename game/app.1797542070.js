@@ -215,7 +215,7 @@ function load() {
 //     repaint instead of rebooting the app, so nothing can ever yank the screen mid-session.
 function flInMatch() {
   try { if (window.ML && ML.inMatch && ML.inMatch()) return true; } catch (e) {}
-  return !!(window.S && S && S.mdLock);
+  return !!(typeof S !== "undefined" && S && S.mdLock);
 }
 var flReloadPending = null;
 function flSafeReload(why, delayMs) { // call sites must never rail a live match
@@ -245,8 +245,8 @@ function flRepaintAfterRestore() { // in-place swap: re-enter whichever mode the
   flBootScreen();
 }
 window.flApplyCloudRestore = function () { // cloud.js calls this instead of location.reload()
+  if (flInMatch()) { toast("Finish the current match before restoring a cloud save."); return; }
   flHydrateFromStorage();
-  if (flInMatch()) { toast("\u2601\ufe0f Cloud save ready \u2014 it loads the moment this match ends."); return; }
   toast("\u2705 Cloud career restored!");
   flRepaintAfterRestore();
 };
@@ -3939,6 +3939,7 @@ function ownerScreen() {
   </div>`;
 }
 
+let FL_MENU_GROUP = "careers";
 // ---------- Boot ----------
 load();
 if (S) {
@@ -4223,7 +4224,6 @@ function newsInboxScreen() {
     </div>
   </div>`;
 }
-let FL_MENU_GROUP = "careers";
 function menuScreen() {
   // pull admin broadcast + news list (cached 10 min); re-render banner when it first arrives
   if (window.Cloud && Cloud.enabled() && Date.now() - FL_BROADCAST_AT > 10 * 60 * 1000) {

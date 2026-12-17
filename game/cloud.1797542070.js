@@ -18,6 +18,9 @@ var Cloud = (function () {
 
   function enabled() { return !!(FL_CLOUD_URL && FL_CLOUD_ANON && window.supabase); }
   function signedIn() { return !!(session && session.user); }
+  // S is a top-level lexical binding in app.js, not a property on window.
+  function activeBal() { try { return typeof S !== "undefined" && S && !S.retired ? S : null; } catch (_) { return null; } }
+  function matchLive() { try { return typeof flInMatch === "function" && flInMatch(); } catch (_) { return true; } }
 
   function init() {
     if (!enabled()) return false;
@@ -196,7 +199,7 @@ var Cloud = (function () {
     // Server-confirmed admins receive the in-app owner surface automatically.
     checkAdmin();
     // register (idempotent) then pull cloud state
-    fn("sync-save", { mode: "register", playerId: flPlayerId(), name: (S && S.name) || "Legend" })
+    fn("sync-save", { mode: "register", playerId: flPlayerId(), name: (activeBal() && activeBal().name) || "Legend" })
       .then(function () { return fn("sync-save", { mode: "pull" }); })
       .then(function (r) {
         if (check !== signInCheck || !session || !session.user || session.user.id !== uid) return;
@@ -226,18 +229,19 @@ var Cloud = (function () {
     // 2) cloud save found -> offer restore (never silently overwrite local)
     var sv = data && data.save;
     if (sv && (sv.bal_save || sv.ml_save)) {
-      var localSeason = (window.S && !S.retired) ? (S.season * 100 + (S.matchday || 0)) : -1;
+      var local = activeBal();
+      var localSeason = local ? (local.season * 100 + (local.matchday || 0)) : -1;
       var cloudSeason = sv.bal_save ? (sv.bal_save.season * 100 + (sv.bal_save.matchday || 0)) : -1;
-      var isFreshLocal = !window.S || S.retired || (S.season === 1 && (S.matchday || 0) <= 2);
+      var isFreshLocal = !local || (local.season === 1 && (local.matchday || 0) <= 2);
       if (cloudSeason > localSeason || isFreshLocal) {
         var balName = sv.bal_save ? sv.bal_save.name : "Player";
         var balSeason = sv.bal_save ? sv.bal_save.season : 1;
         var msg = "\u2601\ufe0f Cloud save found: " + balName + " (Season " + balSeason + ").\n\nRestore this career on this device?";
+        if (matchLive()) { toast("Finish the current match before restoring a cloud save."); return false; }
         if (confirm(msg)) {
+          if (matchLive()) return false;
           if (sv.bal_save) {
-            window.S = sv.bal_save;
-            if (typeof save === "function") save();
-            else localStorage.setItem(SAVE_KEY, JSON.stringify(sv.bal_save));
+            localStorage.setItem(SAVE_KEY, JSON.stringify(sv.bal_save));
             if (window.flMirror) flMirror(SAVE_KEY, JSON.stringify(sv.bal_save));
           }
           if (sv.ml_save) {
@@ -279,6 +283,7 @@ var Cloud = (function () {
       alert("⚠️ Not Signed In\n\nPlease sign in with your Google account in Settings > Account before attempting to restore a cloud save.");
       return Promise.resolve(false);
     }
+    if (matchLive()) { toast("Finish the current match before restoring a cloud save."); return Promise.resolve(false); }
     var restoreUid = session.user.id;
     function sameRestoreAccount() { return !!(session && session.user && session.user.id === restoreUid); }
     toast("⏳ Checking cloud save...");
@@ -320,13 +325,13 @@ var Cloud = (function () {
         parts.push("🏆 Master League: " + (ml.clubName || "Club") + " (Season " + (ml.season || 1) + ", Trophies: " + trophies + mlDate + ")");
       }
 
+      if (matchLive()) { toast("Finish the current match before restoring a cloud save."); return false; }
       var msg = "☁️ Cloud Save Found!\n\nAccount: " + email + "\n\n" + parts.join("\n\n") + "\n\n⚠️ OVERWRITE WARNING:\nRestoring will replace your current local progress on this device with the cloud save.\n\nDo you want to restore this career?";
       if (confirm(msg)) {
         if (!sameRestoreAccount()) throw new Error("account_changed");
+        if (matchLive()) return false;
         if (bal) {
-          window.S = bal;
-          if (typeof save === "function") save();
-          else localStorage.setItem(SAVE_KEY, JSON.stringify(bal));
+          localStorage.setItem(SAVE_KEY, JSON.stringify(bal));
           if (window.flMirror) flMirror(SAVE_KEY, JSON.stringify(bal));
         }
         if (ml) {
@@ -362,7 +367,7 @@ var Cloud = (function () {
       alert("⚠️ Not Signed In\n\nPlease sign in with your Google account in Settings > Account before syncing to cloud.");
       return Promise.resolve(false);
     }
-    var balPayload = (window.S && !S.retired) ? S : null;
+    var balPayload = activeBal();
     var mlPayload = null;
     try { mlPayload = JSON.parse(localStorage.getItem(ML_CLOUD_KEY) || "null"); } catch (e) {}
     if (!balPayload && !mlPayload) {
@@ -469,7 +474,7 @@ var Cloud = (function () {
     auto.timer = setTimeout(function () { auto.timer = null; autoFlush(); }, Math.max(0, delay || 0));
   }
   function autoPayload(mode) {
-    if (mode === "bal") return (window.S && !S.retired) ? S : null;
+    if (mode === "bal") return activeBal();
     try { return JSON.parse(localStorage.getItem(ML_CLOUD_KEY) || "null"); } catch (e) { return null; }
   }
   function autoSync(mode) { // called on match finish / season end; marks dirty + debounces

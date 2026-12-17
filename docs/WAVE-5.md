@@ -185,3 +185,15 @@ and a mocked edge runtime, not the live Supabase project. Never deploy or run th
 owner resumes guided deployment and existing cloud data and functions are backed up. The game falls
 back to its existing long codes if short codes are unavailable. The `sync-save` fix is still a
 separate, previously paused deployment. Short codes do not resolve the reported live sync failure.
+
+## Browser-level follow-up: real lexical save state
+
+The screen harness previously rewrote top-level `let` and `const` as `var`, hiding production-only
+behaviour. With real script declarations, the grouped-menu variable was used before initialization
+at boot. It now initializes before the boot screen. The same check exposed that cloud code was
+looking for `window.S`, although the BaL save is a lexical `S`: BaL uploads could be skipped and a
+confirmed cloud restore could save the prior local player instead of the chosen cloud player.
+The local fix reads the actual BaL state, writes the chosen restore directly before rehydrating,
+and refuses cloud restore during a live match. Manual and sign-in restore, manual and automatic
+BaL sync, account changes and match protection have headless regressions. No cloud operation was
+performed on the owner's data, and production or phone behaviour has not been verified.

@@ -52,7 +52,7 @@ function makePage(opts) {
       return e;
     }));
   };
-  const ctx = { console, Promise, Date, Math, JSON, AbortController, btoa, atob, escape, unescape,
+  const ctx = { console, Promise, Date, Math, JSON, AbortController, URLSearchParams, btoa, atob, escape, unescape,
     setTimeout: (fn, ms) => { timers.push({ fn, ms: ms || 0 }); return timers.length; }, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     requestAnimationFrame: () => 0, cancelAnimationFrame() {},
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; },
@@ -65,9 +65,10 @@ function makePage(opts) {
   ctx.document = { hidden: false, title: '', visibilityState: 'visible', body, documentElement: el(), head: el(), fonts: { ready: Promise.resolve() },
     createElement: () => el(), createTextNode: () => el(), getElementById: id => find('#' + id)[0] || null,
     querySelector: s => find(s)[0] || null, querySelectorAll: s => find(s), addEventListener() {}, removeEventListener() {} };
-  ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
+  ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx; if (opts.supabase) ctx.supabase=opts.supabase; vm.createContext(ctx);
   for (const f of ['engine.js', 'cloud.js', 'app.js', 'ml.js']) {
-    vm.runInContext(fs.readFileSync(f, 'utf8').replace('"use strict";', '').replace(/^(const|let) /gm, 'var '), ctx, { filename: f });
+    const src = fs.readFileSync(f, 'utf8').replace('"use strict";', '');
+    vm.runInContext(opts.preserveLexical ? src : src.replace(/^(const|let) /gm, 'var '), ctx, { filename: f });
   }
   timers = []; // what the scripts queue while loading is the boot of the real page (index.html), not a screen
   const page = {
@@ -1050,6 +1051,37 @@ function reader(answer) {
     const blocked=await p.ctx.flResolveFriend('123456');
     check('a short friend code requires account sign-in', blocked === null);
 
+  }
+
+  {
+    const user={id:'test-account',email:'test@example.com'}; let cloudCareer={name:'Cloud player',season:4,matchday:2}, authChange;
+    const fake={createClient:()=>({auth:{onAuthStateChange(cb){authChange=cb},getSession:async()=>({data:{session:{user,access_token:'token'}}}),getUser:async()=>({data:{user}})},
+      from: table=>({select:()=>({eq:()=>({maybeSingle:async()=> table==='saves' ? {data:{bal_save:cloudCareer},error:null} : {data:null,error:null}})})})})};
+    let p=null; try { p=makePage({preserveLexical:true,supabase:fake}); } catch (_) {}
+    check('the app boots with real lexical declarations and a usable default menu', !!p && p.has('[data-hub]') && p.run('FL_MENU_GROUP === "careers"'));
+    if (p) {
+      await p.settle(6); cloudCareer=p.run('newSave("Cloud player", "CF", "poacher", "africa")'); cloudCareer.season=4;
+      p.run('S=newSave("Local player", "CF", "poacher", "africa"); save()');
+      const sent=[]; p.ctx.fetch=async (_url,request)=>{const body=JSON.parse(request.body); sent.push(body); return {status:200,text:async()=>JSON.stringify(body.mode==='pull'?{save:null,gifts:[]}:{ok:true})};};
+      await p.ctx.Cloud.syncNow();
+      check('manual cloud sync sees a real lexical BaL career', sent.some(x=>x.mode==='bal' && x.save.name==='Local player'));
+      sent.length=0; p.run('Date = class extends Date { static now() { return 9999999999999; } }; Cloud.autoSync("bal")'); p.advance(50000); await p.settle(8);
+      check('automatic cloud sync sees a real lexical BaL career', sent.some(x=>x.mode==='bal' && x.save.name==='Local player'));
+      p.run('S.mdLock={key:"live"}'); let confirmations=0; p.ctx.confirm=()=>{confirmations++;return true};
+      check('a live BaL match is detected with lexical save state', p.run('flInMatch() === true'));
+      await p.ctx.Cloud.restoreCloudSave();
+      check('cloud restore never overwrites an active match', confirmations===0 && p.run('S.name === "Local player" && !!S.mdLock') && JSON.parse(p.store.footballLegendSave_v1).name === 'Local player');
+      p.run('S.mdLock=null'); await p.ctx.Cloud.restoreCloudSave();
+      check('cloud restore writes the selected career when S is a global lexical binding', JSON.parse(p.store.footballLegendSave_v1).name === 'Cloud player' && p.run('S.name') === 'Cloud player');
+      p.run('S=newSave("Local player", "CF", "poacher", "africa"); save()'); confirmations=0;
+      p.ctx.fetch=async (_url,request)=>{const body=JSON.parse(request.body);return {status:200,text:async()=>JSON.stringify(body.mode==='pull'?{save:{bal_save:cloudCareer},gifts:[]}:{ok:true})};};
+      authChange('SIGNED_IN',{user,access_token:'token'}); p.tick(); await p.settle(12);
+      check('sign-in restore applies the chosen cloud career with lexical state', confirmations===1 && p.run('S.name')==='Cloud player' && JSON.parse(p.store.footballLegendSave_v1).name==='Cloud player');
+      p.run('S=newSave("Local player", "CF", "poacher", "africa"); S.mdLock={key:"live"}; save()'); confirmations=0;
+      authChange('SIGNED_IN',{user,access_token:'token'}); p.tick(); await p.settle(12);
+      check('sign-in never restores a cloud save during a live match', confirmations===0 && p.run('S.name === "Local player" && !!S.mdLock'));
+
+    }
   }
 
   console.log('\n' + '-'.repeat(58));
