@@ -1,6 +1,6 @@
 # Design round 1: graphics, UI, and gameplay feel (proposal, not yet approved)
 
-Status: proposal. No code changed in this round. Each change below waits for approval (`.agent/coding-directives.json`, ASSUMPTION_HALT). Balance and odds are out of scope until you give the values.
+Status: approved for 1A, 1B and 1C (no balance change). Built on the web preview; Android waits for approval. Results are in the section Done at the end.
 
 Agents consulted (see `.agent/game-dev-routing.md`): `technical-artist.md`, `testing-performance-benchmarker.md`, `testing-accessibility-auditor.md`, `design-ui-designer.md`, `design-ux-architect.md`, `design-ui-finish-gate-reviewer.md`, `game-designer.md`, `narrative-designer.md`, `design-whimsy-injector.md`.
 
@@ -10,7 +10,7 @@ Agents consulted (see `.agent/game-dev-routing.md`): `technical-artist.md`, `tes
 |---|---|---|---|
 | F1 | No `prefers-reduced-motion` rule anywhere in the game. | `game/style.css`, `game/app.js` (no `matchMedia` call) | Project rule (PREMIUM_INTERACTION): motion must respect the user's setting. |
 | F2 | Four looping animations run with no way to turn them off: `pulse` (1.6 to 2 s), `atkpulse` (0.9 s), `legglow` (2 s), plus the `fadeIn` on every screen. | `style.css` lines 25, 90, 233, 307, 407, 426 | Constant motion on low-end Android costs frame budget, and it can distract. |
-| F3 | Many labels are 0.68 to 0.72 rem (about 11 px). | `style.css`, 21 declarations at `.68rem`, `.7rem`, `.72rem` | Small text is hard to read on a phone. Accessibility target: a floor of 0.75 rem. |
+| F3 | 31 font sizes were below 0.75 rem (about 11 px at the smallest). | `style.css`, values from `.5rem` to `.74rem` | Small text is hard to read on a phone. Accessibility target: a floor of 0.75 rem. |
 | F4 | Two canvas views (`getContext`, 2 places) and 5 `requestAnimationFrame` loops. | `game/app.js` | Animation cost is the main graphics risk. It needs a measured budget, not a guess. |
 | F5 | Button minimum height is 44 px (good) with one exception: `button.chip` is 36 px. | `style.css` lines 52, 385 | Below the 44 px touch target. Keep 36 px only where the chip is not the main action. |
 
@@ -45,3 +45,12 @@ Agents consulted (see `.agent/game-dev-routing.md`): `technical-artist.md`, `tes
 2. Approve 1B (text floor 0.75 rem, chip exceptions)?
 3. Approve 1C (match feedback cue and commentary lines, no balance)?
 4. Balance: name the values, or say "no balance change this round".
+
+## Done (round 1, web preview)
+
+- **1A, motion:** one rule stops all CSS animation for the OS setting (`prefers-reduced-motion`) and for an in-game **Reduce motion** switch on the Settings screen (`#tgmotion`, saved as `reduceMotion`, applied at start-up). The canvas frame loops (F4) are not changed in this round.
+- **1B, legibility:** all 31 font sizes below 0.75 rem were raised to 0.75 rem. The 36 px `chip` stays: its existing uses are secondary (Notices, Refresh), so no main action needed a larger target.
+- **1C, match feel:** the live view already flashes cues for goals, saves, misses, cards, injuries and substitutions, so no new cue was added. Saves, misses, goals for and goals against each gained two lines (five per pool). The one em dash in those pools was removed. No odds, economy, or reward changed.
+- **Tests:** `game/test-wave5.js` gained 8 round-1 checks. Each was seen failing first, and each was mutation-tested (drop the rule, put one size back, drop the lines).
+
+Not done in round 1: dashes elsewhere in `app.js` (about 60 in other screens, a house-style issue for a later round), the canvas frame loops (F4), and any phone test.

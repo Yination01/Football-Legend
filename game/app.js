@@ -1230,10 +1230,10 @@ function previewScreen() {
 const COMMENT = {
   chanceUs: ["A slick move down the flank!", "They carve an opening through midfield!", "Quick one-two on the edge of the box!"],
   chanceOpp: ["Danger at the other end!", "The opposition break at pace!", "A cross whipped into our box!"],
-  save: ["The keeper stands tall and denies it!", "Fingertip save! Corner.", "Straight at the goalkeeper."],
-  miss: ["Blazed over the bar!", "Just wide of the post!", "The last touch lets them down."],
-  goalUs: ["GOOOOAL! The stadium erupts! 🎉", "IT'S IN! What a finish!", "GOAL! Sensational stuff!"],
-  goalOpp: ["They score. Silence in the stands.", "A blow — the opposition strike.", "Goal against the run of play."]
+  save: ["The keeper stands tall and denies it!", "Fingertip save! Corner.", "Straight at the goalkeeper.", "Huge reaction from the keeper, what a stop!", "Tipped around the post by the keeper!"],
+  miss: ["Blazed over the bar!", "Just wide of the post!", "The last touch lets them down.", "Scuffed, and it trickles wide!", "Skews it horribly off target!"],
+  goalUs: ["GOOOOAL! The stadium erupts! 🎉", "IT'S IN! What a finish!", "GOAL! Sensational stuff!", "Right in the top corner, no chance for the keeper!", "What a team goal, and it is finished off!"],
+  goalOpp: ["They score. Silence in the stands.", "A blow, the opposition strike.", "Goal against the run of play.", "Too easy for them, and the scoreboard moves!", "Clinical finish, and we have to go again."]
 };
 function ensureRole() {
   const valid = E.rolesFor(S.pos);
@@ -4061,6 +4061,7 @@ function flBootScreen() {
   }
 }
 if (!window.Capacitor) flDailyRecord();
+if (document.documentElement && document.documentElement.classList) document.documentElement.classList.toggle("rm", !!getSet().reduceMotion);
 flBootScreen();
 // native save restore (wrapped app only): pull from Preferences (and the Documents backup) and
 // apply it in place -- the old implementation rebooted the page, which could fire mid-match.
@@ -4888,6 +4889,7 @@ function settingsScreen() {
     };
     $("#errclear").onclick = () => { localStorage.removeItem("flErrLog"); toast("Log cleared"); render(settingsScreen); };
     $("#tgcut").onclick = () => { setSet("cutscenes", !(getSet().cutscenes !== false)); render(settingsScreen); };
+    $("#tgmotion").onclick = () => { setSet("reduceMotion", !getSet().reduceMotion); document.documentElement.classList.toggle("rm", !!getSet().reduceMotion); render(settingsScreen); };
     $("#tgmode").onclick = () => { setSet("longCommentary", getSet().longCommentary === 1 ? 0 : 1); render(settingsScreen); }; // #4 default commentary mode
     const shortBak = $("#shortbackup"); if (shortBak) shortBak.onclick = async () => {
       if (!window.Cloud || !Cloud.signedIn()) { toast("Sign in to the backup account first"); return; }
@@ -5006,6 +5008,7 @@ function settingsScreen() {
       <div class="kv"><span>\ud83e\ude7a Error log (${(() => { try { return JSON.parse(localStorage.getItem("flErrLog") || "[]").length; } catch (e) { return 0; } })()} entries)</span><span><button class="btn secondary" id="errcopy">COPY</button> <button class="btn secondary" id="errclear">CLEAR</button></span></div>
       <p class="sub">If something breaks, tap COPY and send the text to the developer.</p>
       <div class="kv"><span>\ud83c\udfac 3D cutscenes</span><button class="btn secondary" id="tgcut">${st.cutscenes !== false ? "ON" : "OFF"}</button></div>
+      <div class="kv"><span>Reduce motion</span><button class="btn secondary" id="tgmotion">${st.reduceMotion ? "ON" : "OFF"}</button></div>
       <div class="kv"><span>\u23e9 Match commentary</span><button class="btn secondary" id="tgmode">${st.longCommentary === 1 ? "FULL" : "KEY HIGHLIGHTS"}</button></div>
     </div>
     <div class="panel"><h2>\ud83d\udcbe Backup & Restore</h2>

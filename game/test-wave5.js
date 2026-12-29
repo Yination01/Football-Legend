@@ -1087,6 +1087,23 @@ function reader(answer) {
     }
   }
 
+  /* round 1 (docs/DESIGN-ROUND-1.md): motion, legibility. Static checks on the shipped text. */
+  {
+    const css = fs.readFileSync('./style.css', 'utf8'), app = fs.readFileSync('./app.js', 'utf8');
+    // 1A: the OS setting and the in-game switch both stop every CSS animation
+    check('1A: the OS reduced-motion setting stops every animation', /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*[^{]*\{[^}]*animation:\s*none/.test(css));
+    check('1A: the in-game Reduce motion switch stops every animation', /html\.rm\s+\*[^{]*\{[^}]*animation:\s*none/.test(css));
+    check('1A: the switch is on the settings screen', /id="tgmotion"/.test(app));
+    check('1A: the saved switch is applied at start-up', /documentElement\.classList\.toggle\("rm",\s*!!getSet\(\)\.reduceMotion\)/.test(app));
+    // 1B: no text is set below 0.75rem
+    const small = [...css.matchAll(/font-size:\s*(\.\d+|\d+\.\d+)rem/g)].map(m => +m[1]).filter(v => v < 0.75);
+    check('1B: no font-size below 0.75rem in style.css', small.length === 0, small.length + ' declarations below 0.75rem');
+    // 1C: enough commentary variety for saves, misses and goals, and no dash in the pools (house style)
+    const pool = app.match(/const COMMENT = (\{[\s\S]*?\n\});/), C = pool ? vm.runInNewContext('(' + pool[1] + ')') : {};
+    check('1C: saves, misses and goals each have at least five lines', ['save', 'miss', 'goalUs', 'goalOpp'].every(k => (C[k] || []).length >= 5), ['save', 'miss', 'goalUs', 'goalOpp'].map(k => k + ' ' + (C[k] || []).length).join(', '));
+    check('1C: the commentary pools use no em or en dash', !!pool && !/[\u2013\u2014]/.test(pool[1]));
+  }
+
   console.log('\n' + '-'.repeat(58));
   console.log(pass + ' passed, ' + fails.length + ' failed');
   if (fails.length) { fails.forEach(f => console.log('FAIL  ' + f)); process.exit(1); }
