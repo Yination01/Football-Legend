@@ -183,8 +183,8 @@ textarea::placeholder { color: var(--muted); }
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
   padding: 10px 14px; margin-bottom: 10px; position: sticky; top: 8px; z-index: 5;
 }
-.scorehud .score { font-size: 1.5rem; font-weight: 900; }
-.scorehud .clock { font-size: .95rem; color: var(--gold); font-weight: 800; min-width: 40px; text-align: center; }
+.scorehud .score { font-size: 1.5rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.scorehud .clock { font-size: .95rem; color: var(--gold); font-weight: 800; font-variant-numeric: tabular-nums; min-width: 4ch; text-align: center; }
 .scorehud .tm { font-weight: 800; font-size: .85rem; }
 /* The club, division, event and Friend matches: name, score, name on one spaced line, the minute under it.
    The class had no rule, so it read "CLA0 - 0LEG" (wave 5, point 6). Digits of one width: a goal moves nothing. */

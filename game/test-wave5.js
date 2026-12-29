@@ -294,6 +294,9 @@ function reader(answer) {
     check('#4 every coin pack carries the not-open-yet mark', rows.length === 3 && rows.every(r => /class="badge soon"/.test(r)));
     check('#4 the shop shows no price in money while nothing can be paid', !/[$\u20a6\u20ac\u00a3]\s?\d/.test(panel), (panel.match(/[$\u20a6\u20ac\u00a3]\s?\d+(\.\d+)?/g) || []).join(' '));
     check('#4 the mark is styled (it must not look like a gold OWNED badge)', /\.badge\.soon\s*\{[^}]*(background|border)[^}]*\}/.test(fs.readFileSync('./style.css', 'utf8')));
+    const hudCss = fs.readFileSync('./style.css', 'utf8');
+    check('stability: the match score uses tabular numerals', /\.scorehud \.score\s*\{[^}]*font-variant-numeric:\s*tabular-nums/.test(hudCss));
+    check('stability: the match clock uses tabular numerals and a fixed ch width', /\.scorehud \.clock\s*\{[^}]*font-variant-numeric:\s*tabular-nums[^}]*min-width:\s*\d+ch/.test(hudCss));
     // a save that already took free coins keeps them: nothing is taken away from a player (CLAUDE.md, losses never deduct)
     const rich = career(); rich.run('S.nl = 3260; save()'); rich.show('shopScreen');
     check('#4 coins a save already holds are left alone', rich.run('S.nl') === 3260 && rich.run('JSON.parse(localStorage.getItem(SAVE_KEY)).nl') === 3260);
