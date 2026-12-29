@@ -5,6 +5,7 @@ const SAVE_KEY = "footballLegendSave_v1";
 // ---- settings ----
 function getSet() { try { return JSON.parse(localStorage.getItem("flSettings")) || {}; } catch (e) { return {}; } }
 function setSet(k, v) { const o = getSet(); o[k] = v; const j = JSON.stringify(o); localStorage.setItem("flSettings", j); if (window.flMirror) flMirror("flSettings", j); }
+function flReduceMotion() { return !!((document.documentElement && document.documentElement.classList.contains("rm")) || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)); } // round 2: canvas motion
 // ---- synthesized sound (no assets, $0) ----
 const Snd = (() => {
   let ctx = null, crowdSrc = null, crowdGain = null;
@@ -1742,7 +1743,7 @@ function matchScreen(fx, displayedProbs) {
       function frame() {
         if (finished) return;
         try {
-        f = Math.min(TOTAL, (performance.now() - t0) / 16.7);
+        f = flReduceMotion() ? TOTAL : Math.min(TOTAL, (performance.now() - t0) / 16.7);
         const prog = Math.min(1, f / IMPACT);
         const bw = ballWorld();
 
@@ -1899,7 +1900,7 @@ function matchScreen(fx, displayedProbs) {
       if (live.replay && !live.replay.pending) {
         const R = live.replay;
         R.t += dt;
-        const t = Math.min(1, R.t / R.dur);
+        const t = flReduceMotion() ? 1 : Math.min(1, R.t / R.dur);
         // slow-mo ball path: edge of box -> goal
         const sx = R.T ? 78 : 22, gx = R.T ? 99 : 1;
         const bx = sx + (gx - sx) * t, by = 50 + (R.y - 50) * t;
@@ -1931,7 +1932,8 @@ function matchScreen(fx, displayedProbs) {
         g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(10, 10, 110, 28);
         g.fillStyle = "#ffd75e"; g.fillText("\u25b6 REPLAY", 18, 30);
         if (t >= 1) live.replay = null;
-        live.raf = requestAnimationFrame(drawLive);
+        if (t >= 1 && flReduceMotion()) live.raf = setTimeout(() => { live.raf = requestAnimationFrame(drawLive); }, 1200); // hold the still final frame
+        else live.raf = requestAnimationFrame(drawLive);
         return;
       }
 

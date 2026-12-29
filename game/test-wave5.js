@@ -1102,6 +1102,10 @@ function reader(answer) {
     const pool = app.match(/const COMMENT = (\{[\s\S]*?\n\});/), C = pool ? vm.runInNewContext('(' + pool[1] + ')') : {};
     check('1C: saves, misses and goals each have at least five lines', ['save', 'miss', 'goalUs', 'goalOpp'].every(k => (C[k] || []).length >= 5), ['save', 'miss', 'goalUs', 'goalOpp'].map(k => k + ' ' + (C[k] || []).length).join(', '));
     check('1C: the commentary pools use no em or en dash', !!pool && !/[\u2013\u2014]/.test(pool[1]));
+    // 2: canvas motion. Reduce motion shows the still outcome card and the still replay frame (docs/DESIGN-ROUND-1.md)
+    check('2: one reduced-motion check reads the in-game switch and the OS setting', /function flReduceMotion\(\)[\s\S]{0,220}classList\.contains\("rm"\)[\s\S]{0,220}prefers-reduced-motion/.test(app));
+    check('2: the 3D cutscene jumps to its last frame, the outcome card, when motion is reduced', /f = flReduceMotion\(\) \? TOTAL : /.test(app));
+    check('2: the goal replay holds its still last frame when motion is reduced', /const t = flReduceMotion\(\) \? 1 : Math\.min\(1, R\.t \/ R\.dur\)/.test(app) && /t >= 1 && flReduceMotion\(\)/.test(app));
   }
 
   console.log('\n' + '-'.repeat(58));

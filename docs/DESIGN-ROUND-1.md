@@ -53,4 +53,7 @@ Agents consulted (see `.agent/game-dev-routing.md`): `technical-artist.md`, `tes
 - **1C, match feel:** the live view already flashes cues for goals, saves, misses, cards, injuries and substitutions, so no new cue was added. Saves, misses, goals for and goals against each gained two lines (five per pool). The one em dash in those pools was removed. No odds, economy, or reward changed.
 - **Tests:** `game/test-wave5.js` gained 8 round-1 checks. Each was seen failing first, and each was mutation-tested (drop the rule, put one size back, drop the lines).
 
-Not done in round 1: dashes elsewhere in `app.js` (about 60 in other screens, a house-style issue for a later round), the canvas frame loops (F4), and any phone test.
+- **Round 2, canvas motion (F4):** one helper, `flReduceMotion()`, reads the in-game switch and the OS setting. With Reduce motion on, the 3D cutscene jumps to its last frame (the outcome card, GOAL, SAVED or WIDE) and holds it for its normal time. The goal replay shows its still final frame for 1.2 seconds, then the live pitch resumes. The live 2D pitch is unchanged, as approved.
+- **Tests:** three round-2 checks in `game/test-wave5.js`, each seen failing first and mutation-tested.
+
+Not done: dashes elsewhere in `app.js` (about 60 in other screens, a house-style issue for a later round), and any phone test.
