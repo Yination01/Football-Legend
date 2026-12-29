@@ -60,7 +60,7 @@
   - **#10 Season-2 transition fixed** — tier-aware galaxy binding (my league *is* the galaxy league; promoted clubs vacate their slot), Super-League top-4 continental route, and a full end-of-season pipeline with a Season Review panel (awards, settle, rollover).
   - **#14 Auto-refresh bug fixed** — native storage race removed (restores hydrate in place, no page reboot) and reloads can never fire mid-match.
   - New suite `game/test-v16.js` (54 checks) + `scripts/sync-assets.js` (plain/cache-busted twins stay identical).
-  - Full 18-item spec: `docs/MASTER-PLAN-v1.6.md` (Waves 2-4 queued: match-day UX, defender matrix, career/economy, cloud).
+  - Full 18-item spec: `docs/MASTER-PLAN-v1.6.md` (Waves 1-4 are all in code and unreleased; see the wave table in that file).
 
 ## To launch (owner actions — see store/LAUNCH-CHECKLIST.md + docs/V14-RELEASE-CHECKLIST.md)
 
