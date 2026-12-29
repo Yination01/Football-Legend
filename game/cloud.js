@@ -121,7 +121,7 @@ var Cloud = (function () {
       setSet("ownerMode", false);
       setSet("ownerSource", null);
     }
-    toast("Signed out \u2014 game continues offline");
+    toast("Signed out, game continues offline");
   }
 
   function logCloudError(where, err, extra) {
@@ -601,7 +601,7 @@ var Cloud = (function () {
     var p = fetch(url, opts); p.then(done, done); return p;
   }
 
-  function fetchLeaderboard(mode) { // "bal" | "ml" — public RPC, works signed-out
+  function fetchLeaderboard(mode) { // "bal" | "ml", public RPC, works signed-out
     if (!enabled()) return Promise.resolve(null);
     return timedFetch(FL_CLOUD_URL + "/rest/v1/rpc/leaderboard_" + mode, {
       method: "POST",
