@@ -1,10 +1,11 @@
-/* FOOTBALL LEGEND — app/UI layer. Uses Engine (engine.js). */
+/* FOOTBALL LEGEND, app/UI layer. Uses Engine (engine.js). */
 const E = window.Engine;
 const $ = (s) => document.querySelector(s);
 const SAVE_KEY = "footballLegendSave_v1";
 // ---- settings ----
 function getSet() { try { return JSON.parse(localStorage.getItem("flSettings")) || {}; } catch (e) { return {}; } }
 function setSet(k, v) { const o = getSet(); o[k] = v; const j = JSON.stringify(o); localStorage.setItem("flSettings", j); if (window.flMirror) flMirror("flSettings", j); }
+function flReduceMotion() { return !!((document.documentElement && document.documentElement.classList.contains("rm")) || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)); } // round 2: canvas motion
 // ---- synthesized sound (no assets, $0) ----
 const Snd = (() => {
   let ctx = null, crowdSrc = null, crowdGain = null;
@@ -222,7 +223,7 @@ function flSafeReload(why, delayMs) { // call sites must never rail a live match
   const go = () => {
     if (flInMatch()) {
       flReloadPending = why || "reload";
-      if (typeof toast === "function") toast("\u23f3 Finishing this match first \u2014 reloading after the whistle.");
+      if (typeof toast === "function") toast("\u23f3 Finishing this match first, reloading after the whistle.");
       return false;
     }
     location.reload();
@@ -450,7 +451,7 @@ function render(screen, isBack) {
   } catch (e) {}
 }
 function flBack() {
-  // never back out of a live match by accident — matches/screens with timers confirm via their own UI
+  // never back out of a live match by accident, matches/screens with timers confirm via their own UI
   const prev = FL_STACK.pop();
   if (prev) { render(prev, true); return true; }
   if (typeof menuScreen === "function" && FL_CUR !== menuScreen) { render(menuScreen, true); return true; }
@@ -507,7 +508,7 @@ function bindNav() {
 }
 
 // ---- PES-style skills: hybrid acquisition (2 milestone slots + 3 purchasable) ----
-// Pool is ALWAYS position-gated via Engine.skillsFor — never hand-roll a GK Outside Curler.
+// Pool is ALWAYS position-gated via Engine.skillsFor, never hand-roll a GK Outside Curler.
 function balSkillPool(pos) {
   return (E.skillsFor && E.skillsFor(pos || (S && S.pos) || "CF")) || [];
 }
@@ -557,7 +558,7 @@ function skillsScreen() {
   const effects = { "Outside Curler": "FK curler +18%, shots +4%", "Long Range Drive": "shots +6%, FK power +10%",
     "First-time Shot": "shots +8%", "Chip Shot Control": "panenka +25%", "Heading": "shots +5%",
     "Acrobatic Finishing": "shots +7%", "Through Passing": "passes +10%", "Pinpoint Crossing": "FK cross +15%, passes +5%",
-    "One-touch Pass": "passes +8%", "Captaincy": "leadership \u2014 team lift", "Fighting Spirit": "+12% when losing after 70'",
+    "One-touch Pass": "passes +8%", "Captaincy": "leadership, team lift", "Fighting Spirit": "+12% when losing after 70'",
     "Super-sub": "boost when subbed on", "Track Back": "tackle success +4%", "Penalty Specialist": "penalties +12%",
     "Reflexes": "saves +8%", "Penalty Saver": "penalty saves +18%", "Command of Area": "rush saves +6%, fewer blunders",
     "High Claim": "stay-big +3%", "GK Long Ball": "distribution +10%" };
@@ -572,7 +573,7 @@ function skillsScreen() {
     ${(() => {
       const ctx = balTrainCtx(90);
       if (!S.skillPlan) return `<div class="panel"><h2>\ud83d\udcc5 Training plan</h2>
-        <p class="sub" style="margin:0">No active plan. Pick a skill below \u2014 learning now takes real weeks of work, and the time beside each skill is estimated from the formula below.</p>
+        <p class="sub" style="margin:0">No active plan. Pick a skill below, learning now takes real weeks of work, and the time beside each skill is estimated from the formula below.</p>
         ${balTrainFormulaHTML(ctx)}</div>`;
       const need = E.TRAIN.skillXP(S.skillPlan.skill), done = S.skillPlan.xp || 0;
       const pct = Math.min(100, Math.round(100 * done / need));
@@ -580,7 +581,7 @@ function skillsScreen() {
       return `<div class="panel"><h2>\ud83d\udcc5 Training: ${S.skillPlan.skill}</h2>
         <div class="mombar progress" style="margin:6px 0"><div class="momfill" style="width:${pct}%"></div></div>
         <div class="kv"><span>Plan progress</span><b>${done} / ${need} XP (${pct}%)</b></div>
-        <div class="kv"><span>Weeks remaining</span><b>${S.injury > 0 ? "\u23f8 paused \u2014 injured (" + S.injury + " match" + (S.injury > 1 ? "es" : "") + ")" : left + " week" + (left === 1 ? "" : "s")}</b></div>
+        <div class="kv"><span>Weeks remaining</span><b>${S.injury > 0 ? "\u23f8 paused, injured (" + S.injury + " match" + (S.injury > 1 ? "es" : "") + ")" : left + " week" + (left === 1 ? "" : "s")}</b></div>
         <div class="kv"><span>XP per week</span><b>${Math.round(E.TRAIN.weeklyXP(balTrainCtx(90)))} at full minutes \u00b7 ${Math.round(E.TRAIN.weeklyXP(balTrainCtx(0)))} training-only</b></div>
         ${balTrainFormulaHTML(ctx)}
         <button class="btn secondary" id="canceltrain" style="margin-top:8px">\u2716 CANCEL PLAN</button></div>`;
@@ -594,7 +595,7 @@ function skillsScreen() {
         <span class="sub">${effects[sk] || ""} \u00b7 <b>${Math.round(E.TRAIN.skillXP(sk) / 60)} weeks</b> base \u00b7 about ${wks} weeks at 90'</span></span>
         ${learned.includes(sk) || active ? "" : `<button class="btn secondary" data-learn="${sk}" ${learned.length >= slots ? "disabled" : ""}>TRAIN</button>`}</div>`;
       }).join("")}
-      <p class="sub">Week costs come from each skill's real engine effect: bigger boost = longer plan (chip shots 12w, finishing 7\u20139w, small helpers 3\u20135w).</p>
+      <p class="sub">Week costs come from each skill's real engine effect: bigger boost = longer plan (chip shots 12w, finishing 7-9w, small helpers 3-5w).</p>
     </div>
     <button class="btn secondary" id="backhome2">\u2b05 BACK</button></div>`;
 }
@@ -631,7 +632,7 @@ function calendarScreen() {
   }
   return `<div class="screen">
     <div class="topbar"><div class="logo"><span class="brand1">SEASON</span> <span class="legend">${S.season}</span></div></div>
-    <div class="panel"><h2>\ud83d\udcc5 ${myClub().name} \u2014 Season Calendar</h2>
+    <div class="panel"><h2>\ud83d\udcc5 ${myClub().name}, Season Calendar</h2>
       <p class="sub">All competitions in one view: ${fxs.length} league matchdays + National Cup rounds (slotted after MD ${CUP_AFTER_MD.join(", MD ")}).</p>
       ${rows}</div>
     ${navHTML("cal")}
@@ -894,7 +895,7 @@ function titleRaceNews() {
   const me = t.findIndex(r => r.i === S.clubIdx) + 1;
   const leader = S.world.clubs[t[0].i];
   const gap = t[0].Pts - t[me - 1].Pts;
-  if (me === 1) pushNews("\ud83d\udd25 TITLE RACE: " + myClub().name + " top with " + (18 - S.matchday) + " to play \u2014 " + (t[0].Pts - t[1].Pts) + " pts clear.");
+  if (me === 1) pushNews("\ud83d\udd25 TITLE RACE: " + myClub().name + " top with " + (18 - S.matchday) + " to play, " + (t[0].Pts - t[1].Pts) + " pts clear.");
   else if (me <= 4) pushNews("\ud83d\udd25 TITLE RACE: " + gap + " pts behind " + leader.name + " with " + (18 - S.matchday) + " to play. Every match a final.");
 }
 function pushNews(txt, tag) {
@@ -1014,9 +1015,9 @@ function homeScreen() {
       <button class="btn gold" id="newseason" style="margin-top:8px">${S.seasonOffer ? "Continue transfer decision" : "Start Season " + (S.season + 1)} →</button>
     </div>`;
   }
-  const avg = S.myStats.ratings.length ? (S.myStats.ratings.reduce((a, b) => a + b, 0) / S.myStats.ratings.length).toFixed(2) : "—";
+  const avg = S.myStats.ratings.length ? (S.myStats.ratings.reduce((a, b) => a + b, 0) / S.myStats.ratings.length).toFixed(2) : "-";
   const table = E.computeTable(S.world.clubs, S.results);
-  const myPos = S.results.length ? table.findIndex(t => t.i === S.clubIdx) + 1 : "—";
+  const myPos = S.results.length ? table.findIndex(t => t.i === S.clubIdx) + 1 : "-";
   const tile = (id, ico, label, badge) =>
     `<div class="tile" data-tile="${id}">${badge ? `<span class="tilebadge">${badge}</span>` : ""}<span class="tileico">${ico}</span><span>${label}</span></div>`;
   return `<div class="screen">${topbar()}
@@ -1034,7 +1035,7 @@ function homeScreen() {
       ${tile("menu", "\ud83c\udfe0", "Main Menu")}
     </div>
     <div class="panel">
-      <div class="kv"><span>League position</span><b>${myPos !== "—" ? "#" + myPos : "—"}</b></div>
+      <div class="kv"><span>League position</span><b>${myPos !== "-" ? "#" + myPos : "-"}</b></div>
       <div class="kv"><span>Apps / Goals / Assists</span><b>${S.myStats.apps} / ${S.myStats.goals} / ${S.myStats.assists}</b></div>
       <div class="kv"><span>Average rating</span><b>${avg}</b></div>
       <div class="kv"><span>Form ${S.form > 0 ? "📈" : S.form < 0 ? "📉" : ""}</span><b>${S.form > 0 ? "+" + S.form : S.form}</b></div>
@@ -1145,7 +1146,7 @@ function previewScreen() {
     return `<span class="h2hpill ${cls}" title="${m.gH}-${m.gA}">${cls} ${myGoals}-${opGoals}</span>`;
   }).join("");
   const table = E.computeTable(S.world.clubs, S.results);
-  const posOf = (i) => { const r = table.findIndex(t => t.i === i); return r >= 0 ? r + 1 : "—"; };
+  const posOf = (i) => { const r = table.findIndex(t => t.i === i); return r >= 0 ? r + 1 : "-"; };
   const lastFive = S.lastFive.slice(-5).map(r => `<span class="h2hpill ${r}">${r}</span>`).join("") || `<span class="sub">No matches yet</span>`;
 
   setTimeout(() => {
@@ -1180,7 +1181,7 @@ function previewScreen() {
         <div class="vsx">VS</div>
         <div class="vsteam">${crest(A)}<div class="tname">${A.name}</div><div class="sub">${fx.ct ? "str " + A.str : posOf(fx.away) + " in league"}</div></div>
       </div>
-      <p class="sub center" style="margin-bottom:4px">Win probability (live engine odds — never rigged)</p>
+      <p class="sub center" style="margin-bottom:4px">Win probability (live engine odds, never rigged)</p>
       <div class="probbar">
         <div class="pb-h" style="flex:${probs.home}">${probs.home}%</div>
         <div class="pb-d" style="flex:${probs.draw}">${probs.draw}%</div>
@@ -1197,7 +1198,7 @@ function previewScreen() {
     </div>
     <div class="panel">
       <h2>Position & Playability <span class="badge gold" style="float:right">OVR ${ovr()}</span></h2>
-      <p class="sub" style="margin-bottom:6px">Your rating at each position (honest \u2014 same stats, different weights). Tap to switch for this match.</p>
+      <p class="sub" style="margin-bottom:6px">Your rating at each position (honest, same stats, different weights). Tap to switch for this match.</p>
       <div class="posgrid">
         ${(() => {
           const eff = effStats();
@@ -1212,7 +1213,7 @@ function previewScreen() {
           }).join("");
         })()}
       </div>
-      <p class="sub" style="margin-top:6px">Playing today: <b>${S.pos} \u00b7 ${E.POSITIONS[S.pos].label}</b> \u2014 decisions, involvement and OVR all follow this position.</p>
+      <p class="sub" style="margin-top:6px">Playing today: <b>${S.pos} \u00b7 ${E.POSITIONS[S.pos].label}</b>, decisions, involvement and OVR all follow this position.</p>
     </div>
     <div class="panel">
       <h2>Your Game Plan</h2>
@@ -1230,10 +1231,10 @@ function previewScreen() {
 const COMMENT = {
   chanceUs: ["A slick move down the flank!", "They carve an opening through midfield!", "Quick one-two on the edge of the box!"],
   chanceOpp: ["Danger at the other end!", "The opposition break at pace!", "A cross whipped into our box!"],
-  save: ["The keeper stands tall and denies it!", "Fingertip save! Corner.", "Straight at the goalkeeper."],
-  miss: ["Blazed over the bar!", "Just wide of the post!", "The last touch lets them down."],
-  goalUs: ["GOOOOAL! The stadium erupts! 🎉", "IT'S IN! What a finish!", "GOAL! Sensational stuff!"],
-  goalOpp: ["They score. Silence in the stands.", "A blow — the opposition strike.", "Goal against the run of play."]
+  save: ["The keeper stands tall and denies it!", "Fingertip save! Corner.", "Straight at the goalkeeper.", "Huge reaction from the keeper, what a stop!", "Tipped around the post by the keeper!"],
+  miss: ["Blazed over the bar!", "Just wide of the post!", "The last touch lets them down.", "Scuffed, and it trickles wide!", "Skews it horribly off target!"],
+  goalUs: ["GOOOOAL! The stadium erupts! 🎉", "IT'S IN! What a finish!", "GOAL! Sensational stuff!", "Right in the top corner, no chance for the keeper!", "What a team goal, and it is finished off!"],
+  goalOpp: ["They score. Silence in the stands.", "A blow, the opposition strike.", "Goal against the run of play.", "Too easy for them, and the scoreboard moves!", "Clinical finish, and we have to go again."]
 };
 function ensureRole() {
   const valid = E.rolesFor(S.pos);
@@ -1281,6 +1282,16 @@ function matchScreen(fx, displayedProbs) {
     const decEl = $("#decision");
     const canvas = $("#pitch"), ctx = canvas.getContext("2d");
     canvas.width = 800; canvas.height = 480;
+    // 3D goal for the replay (round 4 and 4b, docs/DESIGN-GOAL-3D.md): mounted on the first draw;
+    // if it fails, goal3d stays null and the 2D goal is drawn
+    let goal3d = null, goal3dLoading = null;
+    function ensureGoal3D(gl, gr) {
+      if (!goal3dLoading) goal3dLoading = import("./goal3d.js")
+        .then((m) => m.mountGoal3D(gl, gr, 34, "models/goal.glb"))
+        .then((g) => { goal3d = g; return g; })
+        .catch((e) => { console.warn("3D goal unavailable, using the 2D goal:", e); return null; });
+      return goal3dLoading;
+    }
 
     function addTick(min, text, cls) {
       const d = document.createElement("div");
@@ -1375,24 +1386,30 @@ function matchScreen(fx, displayedProbs) {
         const spot = proj(88, 50, 0);
         ctx.beginPath(); ctx.arc(spot.x, spot.gy, 3, 0, 7); ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fill();
 
-        // GOAL: 3D frame at far end
+        // GOAL: at the far end, under the actors. 3D when it has loaded (round 4b), else the 2D frame below.
         const gl = proj(100, 38, 0), gr = proj(100, 62, 0);
         const barH = 34;
-        ctx.lineWidth = 4; ctx.strokeStyle = "#f2f2f2";
-        ctx.beginPath();
-        ctx.moveTo(gl.x, gl.gy); ctx.lineTo(gl.x, gl.gy - barH);
-        ctx.lineTo(gr.x, gr.gy - barH); ctx.lineTo(gr.x, gr.gy);
-        ctx.stroke();
-        // net
-        ctx.lineWidth = 1; ctx.strokeStyle = "rgba(255,255,255,.35)";
-        const ripple = (outcome === "goal" && f > IMPACT) ? (f - IMPACT) : 0;
-        for (let i = 1; i < 7; i++) {
-          const nx = gl.x + (gr.x - gl.x) * i / 7 + (ripple ? Math.sin(ripple / 2 + i) * 2 : 0);
-          ctx.beginPath(); ctx.moveTo(nx, gl.gy - barH + 2); ctx.lineTo(nx + 4, gl.gy - 2); ctx.stroke();
-        }
-        for (let j = 1; j < 4; j++) {
-          const ny = gl.gy - barH + barH * j / 4;
-          ctx.beginPath(); ctx.moveTo(gl.x + 1, ny); ctx.lineTo(gr.x - 1, ny + 3); ctx.stroke();
+        const ripple = (outcome === "goal" && f > IMPACT && !flReduceMotion()) ? (f - IMPACT) : 0;
+        ensureGoal3D(gl, gr);
+        if (goal3d) {
+          goal3d.render(ripple);
+          ctx.drawImage(goal3d.canvas, 0, 0, CW, CH);
+        } else {
+          ctx.lineWidth = 4; ctx.strokeStyle = "#f2f2f2";
+          ctx.beginPath();
+          ctx.moveTo(gl.x, gl.gy); ctx.lineTo(gl.x, gl.gy - barH);
+          ctx.lineTo(gr.x, gr.gy - barH); ctx.lineTo(gr.x, gr.gy);
+          ctx.stroke();
+          // net
+          ctx.lineWidth = 1; ctx.strokeStyle = "rgba(255,255,255,.35)";
+          for (let i = 1; i < 7; i++) {
+            const nx = gl.x + (gr.x - gl.x) * i / 7 + (ripple ? Math.sin(ripple / 2 + i) * 2 : 0);
+            ctx.beginPath(); ctx.moveTo(nx, gl.gy - barH + 2); ctx.lineTo(nx + 4, gl.gy - 2); ctx.stroke();
+          }
+          for (let j = 1; j < 4; j++) {
+            const ny = gl.gy - barH + barH * j / 4;
+            ctx.beginPath(); ctx.moveTo(gl.x + 1, ny); ctx.lineTo(gr.x - 1, ny + 3); ctx.stroke();
+          }
         }
 
         // depth-sort actors + keeper + ball, draw far-to-near
@@ -1517,7 +1534,7 @@ function matchScreen(fx, displayedProbs) {
           { a: { x: 76, y: 50 - side * 6 }, b: shotW, t0: 76, t1: 92 }
         ];
       } else if (variant === "solo") {
-        // dribbler weaves through — zig-zag carry, then finish
+        // dribbler weaves through, zig-zag carry, then finish
         segs = [
           { a: { x: 40, y: 50 + side * 24 }, b: { x: 58, y: 50 - side * 8 }, t0: 6, t1: 34 },
           { a: { x: 58, y: 50 - side * 8 }, b: { x: 74, y: 50 + side * 10 }, t0: 36, t1: 62 },
@@ -1534,21 +1551,21 @@ function matchScreen(fx, displayedProbs) {
           { a: spill, b: shotW, t0: 80, t1: 92 }
         ];
       } else if (variant === "longshot") {
-        // struck from distance — long dipping flight
+        // struck from distance, long dipping flight
         const spot = { x: 68, y: 50 + side * 8 };
         segs = [
           { a: { x: 40, y: 50 - side * 16 }, b: spot, t0: 8, t1: 40 },
           { a: spot, b: shotW, t0: 56, t1: 96, z: 14 }
         ];
       } else if (variant === "gk1v1") {
-        // striker bearing down on YOUR goal — keeper rushes or stands
+        // striker bearing down on YOUR goal, keeper rushes or stands
         segs = [
           { a: { x: 30, y: 50 + side * 18 }, b: { x: 62, y: 50 + side * 6 }, t0: 6, t1: 36 },
           { a: { x: 62, y: 50 + side * 6 }, b: { x: 82, y: 50 }, t0: 40, t1: 70 },
           { a: { x: 82, y: 50 }, b: shotW, t0: 80, t1: 96 }
         ];
       } else if (variant === "gkclaim") {
-        // high cross into YOUR box — keeper attacks the ball
+        // high cross into YOUR box, keeper attacks the ball
         const wing = { x: 70, y: side > 0 ? 86 : 14 };
         segs = [
           { a: { x: 44, y: wing.y - side * 8 }, b: wing, t0: 6, t1: 32 },
@@ -1562,7 +1579,7 @@ function matchScreen(fx, displayedProbs) {
           { a: { x: 86, y: 50 - side * 6 }, b: shotW, t0: 62, t1: 76 }
         ];
       } else if (variant === "tackle") {
-        // attacker surges, YOUR defender times the challenge — ball breaks clear
+        // attacker surges, YOUR defender times the challenge, ball breaks clear
         segs = [
           { a: { x: 34, y: 50 + side * 16 }, b: { x: 58, y: 50 + side * 6 }, t0: 6, t1: 38 },
           { a: { x: 58, y: 50 + side * 6 }, b: { x: 74, y: 50 }, t0: 44, t1: 72 },
@@ -1742,7 +1759,7 @@ function matchScreen(fx, displayedProbs) {
       function frame() {
         if (finished) return;
         try {
-        f = Math.min(TOTAL, (performance.now() - t0) / 16.7);
+        f = flReduceMotion() ? TOTAL : Math.min(TOTAL, (performance.now() - t0) / 16.7);
         const prog = Math.min(1, f / IMPACT);
         const bw = ballWorld();
 
@@ -1899,7 +1916,7 @@ function matchScreen(fx, displayedProbs) {
       if (live.replay && !live.replay.pending) {
         const R = live.replay;
         R.t += dt;
-        const t = Math.min(1, R.t / R.dur);
+        const t = flReduceMotion() ? 1 : Math.min(1, R.t / R.dur);
         // slow-mo ball path: edge of box -> goal
         const sx = R.T ? 78 : 22, gx = R.T ? 99 : 1;
         const bx = sx + (gx - sx) * t, by = 50 + (R.y - 50) * t;
@@ -1931,7 +1948,8 @@ function matchScreen(fx, displayedProbs) {
         g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(10, 10, 110, 28);
         g.fillStyle = "#ffd75e"; g.fillText("\u25b6 REPLAY", 18, 30);
         if (t >= 1) live.replay = null;
-        live.raf = requestAnimationFrame(drawLive);
+        if (t >= 1 && flReduceMotion()) live.raf = setTimeout(() => { live.raf = requestAnimationFrame(drawLive); }, 1200); // hold the still final frame
+        else live.raf = requestAnimationFrame(drawLive);
         return;
       }
 
@@ -1988,7 +2006,7 @@ function matchScreen(fx, displayedProbs) {
               // pick a forward-ish teammate to receive
               const dir = live.possHome ? 1 : -1;
               const mates = live.players.filter(p => p.team === live.carrier.team && p !== live.carrier && !p.gk);
-              // zone pressure: the dominant team probes deeper — bias pass targets toward their attacking third
+              // zone pressure: the dominant team probes deeper, bias pass targets toward their attacking third
               const domBias = live.possHome ? (mom - 50) / 50 : (50 - mom) / 50;
               const zoneX = live.possHome ? 50 + Math.max(0, domBias) * 28 : 50 - Math.max(0, domBias) * 28;
               const cands = mates.map(p => ({ p, w: Math.max(0.1, 3 + (p.x - live.carrier.x) * dir * 0.8 - Math.abs(p.x - zoneX) * 0.05 - Math.abs(p.y - live.carrier.y) * 0.03 + Math.random() * 3) }));
@@ -2148,7 +2166,7 @@ function matchScreen(fx, displayedProbs) {
           seq([{ to: { x: T ? 68 : 32, y: 35 + Math.random() * 30 }, dur: 220, ...FL("\ud83d\udee1\ufe0f HOLDING IT UP", "#8ef0a8", 2000), wait: 1100 }], T);
           break;
         case "dispossessed":
-          seq([{ to: mid(!T), dur: 260, ...FL("LOST IT \u2014 THEY BREAK!", "#ff9a8a", 1800), wait: 400 }], !T);
+          seq([{ to: mid(!T), dur: 260, ...FL("LOST IT, THEY BREAK!", "#ff9a8a", 1800), wait: 400 }], !T);
           break;
         case "tackle":
           seq([{ to: mid(!T), dur: 240, ...FL("WON BACK!", "#8ef0a8", 1500), wait: 300 }], !T);
@@ -2167,11 +2185,11 @@ function matchScreen(fx, displayedProbs) {
       const evIsUs = (ev.team === 0) === isHome;
       const who = ev.team === 0 ? H.short : A.short;
       if (ev.type === "sub") {
-        addTick(ev.min, `\ud83d\udd01 <b>${S.name} is substituted off.</b> A nod from the bench \u2014 job done for today. Stamina preserved.`, "you");
+        addTick(ev.min, `\ud83d\udd01 <b>${S.name} is substituted off.</b> A nod from the bench, job done for today. Stamina preserved.`, "you");
         return;
       }
       if (ev.type === "hold") {
-        addTick(ev.min, `\ud83d\udee1\ufe0f ${S.name} shields the ball brilliantly \u2014 possession kept, teammates surging forward... <b>next chance boosted!</b>`, "you");
+        addTick(ev.min, `\ud83d\udee1\ufe0f ${S.name} shields the ball brilliantly, possession kept, teammates surging forward... <b>next chance boosted!</b>`, "you");
         return;
       }
       if (ev.type === "dispossessed") {
@@ -2183,15 +2201,15 @@ function matchScreen(fx, displayedProbs) {
         return;
       }
       if (ev.type === "card") {
-        const flavors = ["Tempers flare after a late challenge \u2014 yellow card shown.",
+        const flavors = ["Tempers flare after a late challenge, yellow card shown.",
           "Players square up! The ref restores order with a booking.",
           "Cynical shirt-pull stops the counter. Into the book."];
         addTick(ev.min, `\ud83d\udfe8 ${who}: ${flavors[ev.flavor || 0]}`, "");
         return;
       }
       if (ev.type === "setpiece") {
-        if (ev.gk) addTick(ev.min, `\ud83d\udea8 HANDBALL! Penalty against your side \u2014 ${S.name} faces it...`, "you");
-        else if (ev.by === "you") addTick(ev.min, ev.pen ? `\ud83d\udea8 PENALTY to ${who}! ${S.name} grabs the ball...` : `Free kick in range \u2014 ${S.name} stands over it...`, "you");
+        if (ev.gk) addTick(ev.min, `\ud83d\udea8 HANDBALL! Penalty against your side, ${S.name} faces it...`, "you");
+        else if (ev.by === "you") addTick(ev.min, ev.pen ? `\ud83d\udea8 PENALTY to ${who}! ${S.name} grabs the ball...` : `Free kick in range, ${S.name} stands over it...`, "you");
         else addTick(ev.min, ev.pen ? `\ud83d\udea8 Penalty awarded to ${who}!` : `Free kick in a dangerous spot for ${who}...`, "");
         return;
       }
@@ -2203,22 +2221,22 @@ function matchScreen(fx, displayedProbs) {
         scoreEl.textContent = ev.score[0] + " - " + ev.score[1];
         let txt = evIsUs ? rngc(COMMENT.goalUs) : rngc(COMMENT.goalOpp);
         if (ev.by === "you") txt = `${S.name.toUpperCase()} SCORES! ` + rngc(COMMENT.goalUs);
-        if (ev.assist === "you") txt = `GOAL! Teed up by ${S.name} — what a ball in!`;
-        if (ev.via === "penalty" && ev.by === "you") txt = `${S.name.toUpperCase()} ${ev.choice === "panenka" ? "PANENKAS IT IN \u2014 OUTRAGEOUS!" : "BURIES THE PENALTY!"}`;
+        if (ev.assist === "you") txt = `GOAL! Teed up by ${S.name}, what a ball in!`;
+        if (ev.via === "penalty" && ev.by === "you") txt = `${S.name.toUpperCase()} ${ev.choice === "panenka" ? "PANENKAS IT IN, OUTRAGEOUS!" : "BURIES THE PENALTY!"}`;
         if (ev.via === "freekick" && ev.by === "you") txt = `${S.name.toUpperCase()} ${ev.choice === "curler" ? "CURLS THE FREE KICK INTO THE TOP CORNER!" : "SMASHES THE FREE KICK HOME!"}`;
         if (ev.via && ev.ai) txt = (ev.via === "penalty" ? "Converted from the spot." : "Direct from the free kick!") + " " + txt;
-        if (ev.gk === "blunder") txt = `Disaster — ${S.name} rushed out and got caught! They tap into an empty net.`;
+        if (ev.gk === "blunder") txt = `Disaster, ${S.name} rushed out and got caught! They tap into an empty net.`;
         if (ev.gk === "beaten") txt = `Beaten. Nothing ${S.name} could do about that one.`;
         addTick(ev.min, `<b>${who}</b> ${txt}`, "goal" + (evIsUs ? "" : " opp"));
         return;
       }
       // save / miss
       let txt = (evIsUs ? rngc(COMMENT.chanceUs) : rngc(COMMENT.chanceOpp)) + " " + rngc(COMMENT[ev.type]);
-      if (ev.by === "you") txt = `${S.name} lets fly — ` + rngc(COMMENT[ev.type]);
-      if (ev.keypass === "you") txt = `${S.name} slides a killer pass through — ` + rngc(COMMENT[ev.type]);
+      if (ev.by === "you") txt = `${S.name} lets fly, ` + rngc(COMMENT[ev.type]);
+      if (ev.keypass === "you") txt = `${S.name} slides a killer pass through, ` + rngc(COMMENT[ev.type]);
       if (ev.gk === "save") txt = `${S.name.toUpperCase()} SAVES! ` + (ev.choice === "rush" ? "Off the line in a flash to smother it!" : "Strong hands, danger gone.");
       if (ev.gk === "pensave") txt = `\ud83e\uddb8 ${S.name.toUpperCase()} SAVES THE PENALTY! Guessed right and clawed it away!`;
-      if (ev.gk === "penmiss") txt = `The penalty flies over the bar \u2014 let off for ${S.name}!`;
+      if (ev.gk === "penmiss") txt = `The penalty flies over the bar, let off for ${S.name}!`;
       if (ev.via === "penalty" && ev.by === "you") txt = `${S.name}'s penalty is ${Math.random() < .5 ? "saved by the keeper!" : "off target! A big moment missed."}`;
       if (ev.via === "freekick" && ev.by === "you") txt = `${S.name}'s free kick ${Math.random() < .5 ? "clips the wall and away." : "is tipped over by the keeper!"}`;
       addTick(ev.min, txt, (ev.by === "you" || ev.keypass === "you" || ev.gk === "save" || ev.gk === "pensave") ? "you" : "");
@@ -2265,9 +2283,9 @@ function matchScreen(fx, displayedProbs) {
       }
       if (!getSet().sawDecTut) {
         setSet("sawDecTut", 1);
-        setTimeout(() => toast("\u23f8 Match is PAUSED \u2014 take your time. Every % is the true probability. \ud83d\udee1 HOLD trades this chance for a better one."), 300);
+        setTimeout(() => toast("\u23f8 Match is PAUSED, take your time. Every % is the true probability. \ud83d\udee1 HOLD trades this chance for a better one."), 300);
       }
-      clearInterval(timer); timer = null; // HARD PAUSE — match time frozen until player chooses
+      clearInterval(timer); timer = null; // HARD PAUSE, match time frozen until player chooses
       const odds = E.decisionOdds(dec, { pos: S.pos, playstyle: S.playstyle, eff: effStats(), skills: S.skills || [] }, S.role);
       let scenLabel, buttons;
       if (dec.type === "penalty") {
@@ -2276,18 +2294,18 @@ function matchScreen(fx, displayedProbs) {
                    ["blast", "\ud83d\udca5 BLAST IT \u00b7 PHY", odds.blast + "% goal"],
                    ["panenka", "\ud83e\ude76 PANENKA \u00b7 DRI", odds.panenka + "% goal \u00b7 style"]];
       } else if (dec.type === "freekick") {
-        scenLabel = "\ud83e\uddf1 Free kick in shooting range \u2014 wall set...";
+        scenLabel = "\ud83e\uddf1 Free kick in shooting range, wall set...";
         buttons = [["curler", "\ud83c\udf00 CURL IT \u00b7 SHO", odds.curler + "% goal"],
                    ["power", "\ud83d\udca5 POWER \u00b7 SHO+PHY", odds.power + "% goal"],
                    ["cross", "\ud83c\udd70\ufe0f CROSS \u00b7 PAS", odds.cross + "% assist"]];
       } else if (dec.type === "gkpen") {
-        scenLabel = "\u26a0\ufe0f PENALTY AGAINST \u2014 pick your moment, keeper! (kept out = save or the taker misses)";
+        scenLabel = "\u26a0\ufe0f PENALTY AGAINST, pick your moment, keeper! (kept out = save or the taker misses)";
         buttons = [["left", "\u2b05\ufe0f DIVE LEFT", odds.dive + "% kept out"],
                    ["right", "\u27a1\ufe0f DIVE RIGHT", odds.dive + "% kept out"],
                    ["stay", "\ud83e\uddcd STAND TALL", odds.stay + "% kept out"]];
       } else if (dec.type === "def") { // #5: the whole defensive decision matrix, odds straight from the engine
         const D = odds.def || { tackle: {}, jockey: {}, step: {}, drop: {} };
-        scenLabel = (dec.scen ? dec.scen.label : "They come at you!") + " \u2014 read it and commit.";
+        scenLabel = (dec.scen ? dec.scen.label : "They come at you!") + ", read it and commit.";
         buttons = [
           ["tackle", "\ud83e\uddb5 TACKLE \u00b7 DEF+PHY", `${D.tackle.win}% win \u00b7 ${D.tackle.foul}% foul risk`],
           ["jockey", "\ud83c\udfaf JOCKEY \u00b7 DEF+PAC", `${D.jockey.win}% win \u00b7 never a foul`],
@@ -2299,7 +2317,7 @@ function matchScreen(fx, displayedProbs) {
         buttons = [["stay", "\ud83e\udde4 STAY BIG", odds.stay + "% save"],
                    ["rush", "\ud83c\udfc3 RUSH OUT", odds.rush + "% save \u00b7 " + odds.blunder + "% blunder"]];
       } else {
-        scenLabel = (dec.held ? "\ud83d\udee1\ufe0f\u2794 HOLD BONUS ACTIVE \u2014 " : "") + (dec.scen ? dec.scen.label : "A chance opens up");
+        scenLabel = (dec.held ? "\ud83d\udee1\ufe0f\u2794 HOLD BONUS ACTIVE, " : "") + (dec.scen ? dec.scen.label : "A chance opens up");
         if (dec.held) {
           // show the boost honestly: same chance without the hold multiplier
           const pre = E.decisionOdds(Object.assign({}, dec, { conv: dec.conv / 1.30 }), { pos: S.pos, playstyle: S.playstyle, eff: effStats(), skills: S.skills || [] }, S.role);
@@ -2315,7 +2333,7 @@ function matchScreen(fx, displayedProbs) {
       const stamNote = odds.stam != null ? ` \u00b7 stamina ${odds.stam}%${odds.stam < 55 ? " \ud83e\udd75" : ""}` : "";
       decEl.style.display = "block";
       decEl.innerHTML = `
-        <div class="decision-head">\u23f8 ${match.state.min}' \u2014 ${scenLabel}</div>
+        <div class="decision-head">\u23f8 ${match.state.min}', ${scenLabel}</div>
         <div class="sub center" style="margin-bottom:8px">${odds.xg ? (dec.type === "def" ? `If you're beaten: <b>${odds.xg}%</b> chance against` : `Chance quality: <b>${odds.xg}%</b>`) : "Dead-ball situation"}${stamNote} \u00b7 match paused</div>
         <div class="btnrow decgrid">
           ${buttons.map(([id, label, sub]) => `<button class="btn ${id === "shoot" || id === "stay" ? "" : "secondary"} decbtn" data-dec="${id}">${label}<span class="decodds">${sub}</span></button>`).join("")}
@@ -2341,7 +2359,7 @@ function matchScreen(fx, displayedProbs) {
       if (isKO && r.level) { // #3: level after extra time -> penalties, one honest roll per kick
         pens = E.penaltyShootout(H, A, { seed: E.hashSeed(seed + ":pens") });
         r.pens = true; r.penWinner = pens.winner; r.penScore = [pens.scoredH, pens.scoredA];
-        addTick(120, "\ud83e\udd85 Level after extra time \u2014 penalties it is.", "goal");
+        addTick(120, "\ud83e\udd85 Level after extra time, penalties it is.", "goal");
       }
       const ftMin = r.et ? 120 : 90;
       addTick(ftMin, `<b>${r.et ? "END OF EXTRA TIME" : "FULL TIME"}.</b> ${H.short} ${r.gH} - ${r.gA} ${A.short}${pens ? ` \u00b7 pens ${pens.scoredH}-${pens.scoredA}` : ""}`, "goal");
@@ -2361,7 +2379,7 @@ function matchScreen(fx, displayedProbs) {
       }
       function afterShootout() {
         if (hlQueue.length) { decEl.style.display = "block"; decEl.innerHTML = `<div class="scenline">\ud83c\udfac KEY HIGHLIGHTS \u00b7 ${hlQueue.length} moment${hlQueue.length > 1 ? "s" : ""}</div>
-          <p class="sub" style="margin:4px 0 8px">Highlights mode skipped the in-play replays and stored every real event \u2014 including the ones the ticker only described.</p>
+          <p class="sub" style="margin:4px 0 8px">Highlights mode skipped the in-play replays and stored every real event, including the ones the ticker only described.</p>
           <button class="btn" id="hlplay">\u25b6 PLAY HIGHLIGHTS</button>
           <button class="btn secondary" id="hlskip">SKIP TO SUMMARY \u2794</button>`;
           document.querySelector("#hlskip").onclick = ftPanel;
@@ -2445,8 +2463,8 @@ function matchScreen(fx, displayedProbs) {
         dot(bx, by, bz, "#ffffff", 5);                                                                // ball
         if (ev.type === "goal" && t > 0.75) { ctx.fillStyle = "rgba(255,215,110,.85)"; ctx.font = "bold 46px system-ui, sans-serif"; ctx.fillText("GOAL!", CW / 2 - 90, 120); }
         const label = `${ev.min}' \u00b7 ` + (ev.type === "goal"
-          ? (ev.by === "you" ? S.name.toUpperCase() + " SCORES!" : "GOAL \u2014 " + (ev.team === 0 ? H.short : A.short))
-          : ev.type === "save" ? (ev.gk === "save" ? S.name.toUpperCase() + " SAVES!" : "BIG SAVE \u2014 " + (ev.team === 0 ? A.short : H.short))
+          ? (ev.by === "you" ? S.name.toUpperCase() + " SCORES!" : "GOAL, " + (ev.team === 0 ? H.short : A.short))
+          : ev.type === "save" ? (ev.gk === "save" ? S.name.toUpperCase() + " SAVES!" : "BIG SAVE, " + (ev.team === 0 ? A.short : H.short))
           : ev.by === "you" ? S.name.toUpperCase() + " GOES CLOSE" : "OFF TARGET");
         ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(0, CH - 54, CW, 54);
         ctx.fillStyle = "#fff"; ctx.font = "bold 24px system-ui, sans-serif";
@@ -2500,17 +2518,18 @@ function matchScreen(fx, displayedProbs) {
     }
     function runClock() {
       clearInterval(timer);
+      if (paused) return; // PAUSE holds the clock, even when a replay or speed button restarts it
       if (match.state.pending) return; // decision owns the flow
       timer = setInterval(step, speed === 0.5 ? 640 : speed === 1 ? 320 : speed === 2 ? 120 : 20);
     }
     function doSub() { // #1: one honest sub path for the HUD bar, drawer and pause modal
       const sev = match.requestSub && match.requestSub();
-      if (!sev) { toast("Can't sub off right now \u2014 wait for a stoppage or you're already off."); return false; }
+      if (!sev) { toast("Can't sub off right now, wait for a stoppage or you're already off."); return false; }
       describe(sev);
       renderMstats();
       const sb = $("#subbtn"); if (sb) { sb.disabled = true; sb.style.opacity = .4; }
       const ds = $("#drawersub"); if (ds) { ds.disabled = true; ds.style.opacity = .4; }
-      toast("\ud83d\udd01 Subbed off \u2014 stamina preserved for next match");
+      toast("\ud83d\udd01 Subbed off, stamina preserved for next match");
       return true;
     }
     $("#subbtn").onclick = doSub;
@@ -2535,7 +2554,7 @@ function matchScreen(fx, displayedProbs) {
       if (r0.tackleAdj) bits.push((r0.tackleAdj > 0 ? "+" : "") + Math.round(r0.tackleAdj * 100) + "pp duel win");
       if (r0.gkBlunderMul && r0.gkBlunderMul !== 1) bits.push("\u00d7" + r0.gkBlunderMul + " blunder risk");
       if (r0.risk !== 1) bits.push("\u00d7" + r0.risk + " stamina use");
-      return bits.join(" \u00b7 ") || "no modifiers \u2014 neutral role";
+      return bits.join(" \u00b7 ") || "no modifiers, neutral role";
     }
     function syncHudLine() {
       const el = $("#hudrole"); if (el) el.textContent = roleLabel(S.role);
@@ -2550,7 +2569,7 @@ function matchScreen(fx, displayedProbs) {
         S.role = b.dataset.role; save();
         if (match.setRole) match.setRole(S.role); // engine swaps the role profile from this minute on
         renderDrawer(); syncHudLine();
-        toast(`\ud83e\udde0 ${roleLabel(S.role)} \u2014 active now and kept for the season`);
+        toast(`\ud83e\udde0 ${roleLabel(S.role)}, active now and kept for the season`);
       });
       const st2 = match.state;
       const info = $("#drawerinfo");
@@ -2563,7 +2582,7 @@ function matchScreen(fx, displayedProbs) {
         <div class="kv"><span>Role effect</span><b class="sub">${roleEffectTxt()}</b></div>`;
       const why = $("#drawerwhy");
       if (why) why.innerHTML = st2.recycle > 0
-        ? "\ud83d\udee1\ufe0f <b>Counter window live:</b> you kept the ball, so a fresh chance is queued and it will be yours \u2014 with \u00d71.3 quality."
+        ? "\ud83d\udee1\ufe0f <b>Counter window live:</b> you kept the ball, so a fresh chance is queued and it will be yours, with \u00d71.3 quality."
         : "No hidden numbers anywhere: every % on a decision button is exactly what the engine rolls.";
     }
     function openTactics() { renderDrawer(); const d = $("#drawer"); if (d) d.classList.add("open"); }
@@ -2579,7 +2598,7 @@ function matchScreen(fx, displayedProbs) {
     }
     function setPaused(v) {
       if (matchOver || match.state.done) return;
-      if (v && match.state.pending) { toast("Take your decision first \u2014 the match is already paused for you."); return; }
+      if (v && match.state.pending) { toast("Take your decision first, the match is already paused for you."); return; }
       paused = v;
       const pe = $("#pausemodal"); if (pe) pe.style.display = v ? "flex" : "none";
       if (v) { clearInterval(timer); timer = null; refreshPause(); }
@@ -2594,7 +2613,7 @@ function matchScreen(fx, displayedProbs) {
         setPaused(false); speed = 3;
         document.querySelectorAll("[data-speed]").forEach(x => x.classList.toggle("on", +x.dataset.speed === 3));
         if (!match.state.pending) runClock();
-        toast("\ud83e\udd16 Auto-play on \u2014 every decision is still resolved by the honest engine roll.");
+        toast("\ud83e\udd16 Auto-play on, every decision is still resolved by the honest engine roll.");
       };
       const tb = $("#tacbtn"); if (tb) tb.onclick = () => openTactics();
       const dx = $("#drawerx"); if (dx) dx.onclick = () => hideTactics();
@@ -2604,8 +2623,8 @@ function matchScreen(fx, displayedProbs) {
         setSet("longCommentary", hlMode === "full" ? 1 : 0);
         syncHudLine();
         toast(hlMode === "key"
-          ? "\u23e9 Key Highlights \u2014 replays are skipped live and stored for a post-match reel."
-          : "\ud83d\udcfb Full Commentary \u2014 every shot gets its scene. The clock waits for each replay.");
+          ? "\u23e9 Key Highlights, replays are skipped live and stored for a post-match reel."
+          : "\ud83d\udcfb Full Commentary, every shot gets its scene. The clock waits for each replay.");
       };
       syncHudLine();
     }
@@ -2616,9 +2635,9 @@ function matchScreen(fx, displayedProbs) {
       const st2 = match.state;
       const myH = isHome ? st2.gH : st2.gA, opH = isHome ? st2.gA : st2.gH;
       halfBase = { pShots: st2.pShots, pTackles: st2.pTackles || 0, pKeyPasses: st2.pKeyPasses, pSaves: st2.pSaves };
-      const note = (st2.pShots >= 2 && st2.pGoals === 0) ? "You're getting into the right spots \u2014 keep shooting, the numbers say one drops."
+      const note = (st2.pShots >= 2 && st2.pGoals === 0) ? "You're getting into the right spots, keep shooting, the numbers say one drops."
         : (st2.pTackles || 0) >= 2 ? "They keep running into you. Keep winning it back."
-        : st2.stamina < 58 ? "You look leggy out there \u2014 pick a role that spends less and trust your moment."
+        : st2.stamina < 58 ? "You look leggy out there, pick a role that spends less and trust your moment."
         : (st2.gkSaves || 0) >= 1 ? "You've already bailed us out once. Stay big."
         : "Trust the process. Take your moments when they come.";
       const row = (id, label, desc) => `<button class="drawerrole ${id === S.role ? "sel" : ""}" data-ht="${id}">${label}<span class="sub">${desc}</span></button>`;
@@ -2641,7 +2660,7 @@ function matchScreen(fx, displayedProbs) {
       $("#htgo").onclick = () => { decEl.style.display = "none"; decEl.innerHTML = ""; if (match.state.pending) return; runClock(); };
     }
     try { Snd.kickoff(); } catch (e) { console.warn("Audio kickoff failed:", e); }
-    addTick(0, `Kick off! Displayed odds were ${displayedProbs.home}/${displayedProbs.draw}/${displayedProbs.away}. ${isGK ? "Between the sticks today — stay sharp." : "Your moment — take your chances when they come."}`, "");
+    addTick(0, `Kick off! Displayed odds were ${displayedProbs.home}/${displayedProbs.draw}/${displayedProbs.away}. ${isGK ? "Between the sticks today, stay sharp." : "Your moment, take your chances when they come."}`, "");
     runClock();
   }, 0);
 
@@ -2652,7 +2671,7 @@ function matchScreen(fx, displayedProbs) {
       <span class="clock" id="clock">0'</span>
       <span class="tm" style="color:${A.col1 === "#000000" ? "#fff" : A.col1}">${A.short}</span>
     
-      <div class="hudline"><span id="hudrole">${(E.rolesFor(S.pos)[S.role] || { label: S.role }).label}</span> · <span id="hudmode">${hlMode === "full" ? "Full commentary" : "Key highlights"}</span>${isKO ? ' · <b style="color:var(--gold)">KNOCKOUT</b> — extra time, then penalties if level' : ""}</div>
+      <div class="hudline"><span id="hudrole">${(E.rolesFor(S.pos)[S.role] || { label: S.role }).label}</span> · <span id="hudmode">${hlMode === "full" ? "Full commentary" : "Key highlights"}</span>${isKO ? ' · <b style="color:var(--gold)">KNOCKOUT</b>, extra time, then penalties if level' : ""}</div>
     </div>
     <div class="hudctl">
       <button class="hudbtn" id="tacbtn">🎯 TACTICS</button>
@@ -2679,7 +2698,7 @@ function matchScreen(fx, displayedProbs) {
     </div>
     <div class="drawer" id="drawer">
       <div class="drawerhead"><b>🎯 MATCH TACTICS</b><button class="drawerx" id="drawerx">✕</button></div>
-      <p class="sub" style="margin:0 0 6px">Role — applies from the current minute and sticks for the season.</p>
+      <p class="sub" style="margin:0 0 6px">Role, applies from the current minute and sticks for the season.</p>
       <div class="drawerroles" id="drawerrole"></div>
       <div class="drawerstats" id="drawerinfo"></div>
       <p class="sub" id="drawerwhy" style="margin:8px 0"></p>
@@ -2689,7 +2708,7 @@ function matchScreen(fx, displayedProbs) {
         <button class="drawerrole" data-view="live2d">🎮 2D Live</button>
       </div>
       <button class="btn secondary" id="drawersub">🔁 Substitute me off</button>
-      <p class="sub" style="margin-top:6px">The drawer never stops the clock — use PAUSE for that.</p>
+      <p class="sub" style="margin-top:6px">The drawer never stops the clock, use PAUSE for that.</p>
     </div>
     <div class="pausemodal" id="pausemodal" style="display:none">
       <div class="pausecard">
@@ -2730,7 +2749,7 @@ function finishMatch(fx, result, displayedProbs) {
   S.lastFive.push(res); if (S.lastFive.length > 5) S.lastFive.shift();
 
   let ctReward = null;
-  if (fx.ct) { // Champions Trophy night — does not touch the league calendar
+  if (fx.ct) { // Champions Trophy night, does not touch the league calendar
     const gH2 = isHome ? my : op, gA2 = isHome ? op : my; // pens-adjusted for KO
     ctReward = balCtRecord(fx, gH2, gA2);
   }
@@ -2803,10 +2822,10 @@ function finishMatch(fx, result, displayedProbs) {
   // card type events (earned, per spec)
   let cardEvent = null;
   if (S.cardTimer > 0) { S.cardTimer--; if (S.cardTimer === 0 && (S.cardType === "trending" || S.cardType === "showtime")) S.cardType = "standard"; }
-  if (result.pGoals >= 3) { S.cardType = "showtime"; S.cardTimer = 3; cardEvent = "🎬 SHOW TIME CARD UNLOCKED — hat-trick hero! (+4 all stats, 3 matches)"; }
+  if (result.pGoals >= 3) { S.cardType = "showtime"; S.cardTimer = 3; cardEvent = "🎬 SHOW TIME CARD UNLOCKED, hat-trick hero! (+4 all stats, 3 matches)"; }
   else if (S.cardType === "standard") {
     const recent = S.myStats.ratings.slice(-3);
-    if (recent.length === 3 && recent.every(x => x >= 7.5)) { S.cardType = "trending"; S.cardTimer = 3; cardEvent = "📈 TRENDING CARD — three straight 7.5+ ratings! (+2 all stats, 3 matches)"; }
+    if (recent.length === 3 && recent.every(x => x >= 7.5)) { S.cardType = "trending"; S.cardTimer = 3; cardEvent = "📈 TRENDING CARD, three straight 7.5+ ratings! (+2 all stats, 3 matches)"; }
   }
   S.trainedToday = false;
 
@@ -2848,7 +2867,7 @@ function finishMatch(fx, result, displayedProbs) {
   else if (r >= 8.5) pushNews(`🌟 ${r.toFixed(1)}-rated masterclass from ${S.name} against ${oppName}.`);
   else if (res === "L" && r < 5.5) pushNews(`📉 Rough day: ${S.name} struggles in defeat to ${oppName}.`);
   const t = E.computeTable(S.world.clubs, S.results);
-  if (t[0]) pushNews(`📊 ${t[0].name} ${t[0].i === S.clubIdx ? "— YOUR club —" : ""} top the table with ${t[0].Pts} pts.`);
+  if (t[0]) pushNews(`📊 ${t[0].name} ${t[0].i === S.clubIdx ? ", YOUR club, " : ""} top the table with ${t[0].Pts} pts.`);
 
   save();
   // #18: a finished match is the sync unit - mark the mode dirty and let Cloud batch the upload
@@ -2866,7 +2885,7 @@ function finishMatch(fx, result, displayedProbs) {
           <div class="vsx" style="font-size:2rem;color:var(--text)">${result.gH} - ${result.gA}</div>
           <div class="vsteam">${crest(A)}</div>
         </div>
-        <p class="sub">Pre-match odds ${displayedProbs.home}% / ${displayedProbs.draw}% / ${displayedProbs.away}% — honest engine, upsets included.</p>
+        <p class="sub">Pre-match odds ${displayedProbs.home}% / ${displayedProbs.draw}% / ${displayedProbs.away}%, honest engine, upsets included.</p>
       </div>
       <div class="panel center">
         <h2>Your Performance</h2>
@@ -2930,7 +2949,7 @@ function tableScreen() {
           return `<tr class="${isMe ? "you" : ""}"><td>${i + 1}</td><td>${c.name}</td><td>${r.P}</td><td>${r.GD}</td><td><b>${r.Pts}</b></td></tr>`; }).join("")}
       </table><p class="sub" style="margin-top:6px">Top two advance · group matches ${S.ct.gPlayed}/6 played.</p>`
       : S.ct.done ? `<p class="sub">${S.ct.champion ? E.ctClub(S.galaxy, S.ct.champion).name + " won the trophy." : "Tournament complete."}</p>`
-      : `<p class="sub">Knockout stage · ${E.CT_ROUNDS[S.ct.koRound]} ${S.ct.alive ? "— you're still in it!" : "— you're out."}</p>`}
+      : `<p class="sub">Knockout stage · ${E.CT_ROUNDS[S.ct.koRound]} ${S.ct.alive ? ", you're still in it!" : ", you're out."}</p>`}
     </div>`;
   })() : "";
   return `<div class="screen">${topbar()}
@@ -2998,7 +3017,7 @@ function trainScreen() {
   const plan = E.TRAIN.trainPlan(S.pos, S.stats, S.sp, "auto");
   const planMax = E.TRAIN.trainPlan(S.pos, S.stats, S.sp, "max");
   function applyPlan(p) {
-    if (S.sp <= 0) { toast("No stat points — earn XP in matches!"); return; }
+    if (S.sp <= 0) { toast("No stat points, earn XP in matches!"); return; }
     let spent = 0;
     for (const k of Object.keys(p.alloc)) {
       const n2 = p.alloc[k];
@@ -3012,7 +3031,7 @@ function trainScreen() {
   setTimeout(() => {
     document.querySelectorAll("[data-train]").forEach(b => b.onclick = () => {
       const k = b.dataset.train;
-      if (S.sp <= 0) { toast("No stat points — earn XP in matches!"); return; }
+      if (S.sp <= 0) { toast("No stat points, earn XP in matches!"); return; }
       if (S.stats[k] >= 99) { toast("Maxed!"); return; }
       S.sp--; S.stats[k]++; save(); render(trainScreen);
     });
@@ -3043,11 +3062,11 @@ function trainScreen() {
   return `<div class="screen">${topbar()}
     <div class="panel">
       <h2>Training Ground <span class="badge gold" style="float:right;font-size:.9rem">OVR ${ovr()}</span></h2>
-      <p class="sub" style="margin-bottom:6px">OVR weights stats by position \u2014 train what your role rewards. ${E.POSITIONS[S.pos].label}s live on ${(() => { const w = E.POSITIONS[S.pos].weights; return Object.entries(w).sort((x,y)=>y[1]-x[1]).slice(0,2).map(e=>e[0]).join(" + "); })()}.</p>
+      <p class="sub" style="margin-bottom:6px">OVR weights stats by position, train what your role rewards. ${E.POSITIONS[S.pos].label}s live on ${(() => { const w = E.POSITIONS[S.pos].weights; return Object.entries(w).sort((x,y)=>y[1]-x[1]).slice(0,2).map(e=>e[0]).join(" + "); })()}.</p>
       <div class="kv"><span>Level ${S.level}</span><b>${S.xp}/${S.level * 100} XP</b></div>
       <div class="kv"><span>Stat points</span><b style="color:var(--gold)">${S.sp}</b></div>
       <div class="kv"><span>OVR now</span><b>${ovr()}</b></div>
-      <p class="sub" style="margin:4px 0">Two ways to spend the same budget \u2014 both previews are computed by the engine planner, not marketing:</p>
+      <p class="sub" style="margin:4px 0">Two ways to spend the same budget, both previews are computed by the engine planner, not marketing:</p>
       <div class="kv"><span><b>\u26a1 AUTO</b><br><span class="sub">balanced spread across the ${S.pos} profile (${Object.keys(plan.alloc).filter(k => plan.alloc[k]).map(k => k + " +" + plan.alloc[k]).join(", ") || "nothing to spend"})</span></span><b>OVR ${plan.ovrBefore} \u2192 ${plan.ovrAfter}</b></div>
       <div class="kv"><span><b>\u2605 MAX</b><br><span class="sub">archetype push: ${Object.keys(planMax.alloc).filter(k => planMax.alloc[k]).map(k => k + " +" + planMax.alloc[k]).join(", ") || "nothing to spend"} \u00b7 support stats soft-capped at ${planMax.supportCap}</span></span><b>OVR ${planMax.ovrBefore} \u2192 ${planMax.ovrAfter}</b></div>
       <div class="optrow" style="margin:8px 0;gap:8px">
@@ -3089,7 +3108,7 @@ function trainScreen() {
         <span>Elite session <span class="badge gold">LC</span><br><span class="sub">+1 stat point instantly</span></span>
         <button class="btn gold" id="boost">8 LC</button>
       </div>
-      <p class="sub" style="margin-top:8px">Legend Coins accelerate progress — they never buy anything GP can't eventually earn.</p>
+      <p class="sub" style="margin-top:8px">Legend Coins accelerate progress, they never buy anything GP can't eventually earn.</p>
     </div>
     ${navHTML("train")}
   </div>`;
@@ -3147,7 +3166,7 @@ function shopScreen() {
       if (S.tier === 1) { toast("You're already at the top tier"); return; }
       if (S.nl < 25) { toast("Not enough Legend Coins"); return; }
       S.nl -= 25; S.transferRequest = true; save();
-      toast("Agent hired — he'll push for a move at season's end"); render(shopScreen);
+      toast("Agent hired, he'll push for a move at season's end"); render(shopScreen);
     });
     const upgrade = (key, costs, label) => () => {
       const lvl = S.upgrades[key];
@@ -3173,22 +3192,22 @@ function shopScreen() {
     </div>`;
   return `<div class="screen">${topbar()}
     <div class="panel">
-      <h2>🟢 GP Store <span class="sub">— earn by playing</span></h2>
+      <h2>🟢 GP Store <span class="sub">, earn by playing</span></h2>
       ${row("scout", "🔍", "Scout Report", "+2 all stats for the next match", "250 GP", "secondary", false)}
       ${row("physio", "🧊", "Recovery Session", "+1 form (max +2)", "300 GP", "secondary", false)}
       ${row("energy", "\u26a1", "Energy Drink", "+25 condition instantly", "200 GP", "secondary", false)}
       ${row("scout3", "\ud83d\udd0d", "Scout Bundle \u00d73", "+2 all stats, 3 matches (bulk saves 150 GP)", "600 GP", "secondary", false)}
-      ${row("boots", "👟", "Golden Boots", "Cosmetic — shine on your card", "800 GP", "secondary", S.cosmetics.boots)}
+      ${row("boots", "👟", "Golden Boots", "Cosmetic, shine on your card", "800 GP", "secondary", S.cosmetics.boots)}
     </div>
     <div class="panel">
-      <h2>🟡 Legend Coin Store <span class="sub">— rare currency</span></h2>
+      <h2>🟡 Legend Coin Store <span class="sub">, rare currency</span></h2>
       ${row("megaboost", "⚡", "Elite Match Prep", "+4 all stats for 3 matches", "12 LC", "gold", false)}
       ${row("showtrial", "🎬", "Show Time Trial", "Show Time card for 3 matches (standard card only)", "20 LC", "gold", false)}
       ${row("agent", "🤵", "Hire Super-Agent", "Guarantees transfer talks at season end", "25 LC", "gold", S.transferRequest)}
       ${row("trim", "✨", "Gold Card Trim", "Permanent cosmetic card upgrade", "15 LC", "gold", S.cosmetics.trim)}
     </div>
     <div class="panel">
-      <h2>\ud83c\udfd7\ufe0f Permanent Upgrades <span class="sub">\u2014 Legend Coins</span></h2>
+      <h2>\ud83c\udfd7\ufe0f Permanent Upgrades <span class="sub">, Legend Coins</span></h2>
       <div class="trainrow">
         <span>\ud83c\udfc3 <b>Fitness Coach</b> <span class="badge gold">Lv.${S.upgrades.fitness}/2</span><br><span class="sub">\u221215% stamina drain/level, better recovery (max 2)</span></span>
         <button class="btn gold" id="upfit" style="width:auto;margin:0;padding:8px 14px;font-size:.8rem" ${S.upgrades.fitness >= 2 ? "disabled" : ""}>${S.upgrades.fitness >= 2 ? "MAX" : (S.upgrades.fitness ? "30" : "15") + " LC"}</button>
@@ -3225,7 +3244,7 @@ function shopScreen() {
 
 // ---- Career ----
 function balRetire(forced) {
-  const avg = S.career.seasons.length ? (S.career.seasons.reduce((a, s2) => a + (+s2.avg || 0), 0) / S.career.seasons.length).toFixed(2) : "\u2014";
+  const avg = S.career.seasons.length ? (S.career.seasons.reduce((a, s2) => a + (+s2.avg || 0), 0) / S.career.seasons.length).toFixed(2) : "-";
   const hof = { v: 1, t: Date.now(), name: S.name, pos: S.pos, region: S.region, age: S.age,
     seasons: S.career.seasons.length, apps: S.career.totalApps, goals: S.career.totalGoals,
     avg, level: S.level, rep: S.rep,
@@ -3234,7 +3253,7 @@ function balRetire(forced) {
     boots: S.career.seasons.filter(s2 => (s2.award || "").includes("GOLDEN BOOT")).length,
     lastClub: myClub().name };
   const hall = (() => { try { return JSON.parse(localStorage.getItem("flHallOfFame") || "[]"); } catch (e) { return []; } })();
-  if (!S.retired) { // enshrine exactly once — re-rendering the farewell screen must not duplicate
+  if (!S.retired) { // enshrine exactly once, re-rendering the farewell screen must not duplicate
     hall.unshift(hof);
     localStorage.setItem("flHallOfFame", JSON.stringify(hall.slice(0, 20)));
     if (window.flMirror) flMirror("flHallOfFame", JSON.stringify(hall.slice(0, 20)));
@@ -3249,7 +3268,7 @@ function balRetire(forced) {
       <div class="topbar"><div class="logo"><span class="brand1">HALL OF</span> <span class="legend">FAME</span></div></div>
       <div class="panel center">
         <h1>\ud83c\udfdf\ufe0f ${forced ? "THE FINAL WHISTLE" : "A LEGEND BOWS OUT"}</h1>
-        <p class="sub" style="margin:8px 0">${S.name} retires at <b>${S.age}</b>${forced ? " \u2014 the body says enough" : " \u2014 on their own terms"}. The crowd rises as one.</p>
+        <p class="sub" style="margin:8px 0">${S.name} retires at <b>${S.age}</b>${forced ? ", the body says enough" : ", on their own terms"}. The crowd rises as one.</p>
       </div>
       <div class="panel">
         <h2>\ud83d\udcdc Career of ${S.name}</h2>
@@ -3261,7 +3280,7 @@ function balRetire(forced) {
         <div class="kv"><span>\ud83c\udf0d Champions Trophies</span><b>${hof.cts}</b></div>
         <div class="kv"><span>\ud83d\udc5f Golden Boots</span><b>${hof.boots}</b></div>
         <div class="kv"><span>Final club</span><b>${hof.lastClub}</b></div>
-        <p class="sub" style="margin-top:6px">Enshrined in the Hall of Fame forever \u2014 view retired legends from the Career screen of any future save.</p>
+        <p class="sub" style="margin-top:6px">Enshrined in the Hall of Fame forever, view retired legends from the Career screen of any future save.</p>
         <button class="btn" id="hofnew">\u2b50 START A NEW LEGEND</button>
         <button class="btn secondary" id="hofmenu">MAIN MENU</button>
       </div>
@@ -3276,20 +3295,20 @@ function careerScreen() {
         localStorage.removeItem(SAVE_KEY); S = null;
         render(createScreen);
       } else {
-        nc.dataset.armed = "1"; nc.textContent = "⚠️ Tap again to confirm — erases this career";
+        nc.dataset.armed = "1"; nc.textContent = "⚠️ Tap again to confirm, erases this career";
         nc.classList.remove("secondary");
         setTimeout(() => { if ($("#newcareer")) { $("#newcareer").dataset.armed = ""; $("#newcareer").textContent = "🔄 Start New Career"; $("#newcareer").classList.add("secondary"); } }, 4000);
       }
     };
   }, 0);
-  const avg = S.myStats.ratings.length ? (S.myStats.ratings.reduce((a, b) => a + b, 0) / S.myStats.ratings.length).toFixed(2) : "—";
+  const avg = S.myStats.ratings.length ? (S.myStats.ratings.reduce((a, b) => a + b, 0) / S.myStats.ratings.length).toFixed(2) : "-";
   const hall = (() => { try { return JSON.parse(localStorage.getItem("flHallOfFame") || "[]"); } catch (e) { return []; } })();
   setTimeout(() => {
     const rb = $("#retirebtn");
     if (rb) rb.onclick = () => {
       if (rb.dataset.armed) { balRetire(false); }
       else {
-        rb.dataset.armed = "1"; rb.textContent = "\u26a0\ufe0f Tap again \u2014 " + S.name + " retires FOREVER";
+        rb.dataset.armed = "1"; rb.textContent = "\u26a0\ufe0f Tap again, " + S.name + " retires FOREVER";
         setTimeout(() => { const b = $("#retirebtn"); if (b) { b.dataset.armed = ""; b.textContent = "\ud83d\udc4b RETIRE (age " + S.age + ")"; } }, 4000);
       }
     };
@@ -3304,7 +3323,7 @@ function careerScreen() {
       <div class="kv"><span>Season ${S.season} avg rating</span><b>${avg}</b></div>
       <div class="kv"><span>Card</span><b>${cardLabel()}${S.cardTimer ? ` (${S.cardTimer} matches left)` : ""}</b></div>
       ${(S.age || 17) >= 35 ? `<button class="btn secondary" id="retirebtn" style="margin-top:6px">\ud83d\udc4b RETIRE (age ${S.age})</button>
-      <p class="sub">From 35 the choice is yours \u2014 at 45 it's made for you.</p>` : ""}
+      <p class="sub">From 35 the choice is yours, at 45 it's made for you.</p>` : ""}
     </div>
     ${hall.length ? `<div class="panel">
       <h2>\ud83c\udfdb Hall of Fame</h2>
@@ -3331,7 +3350,7 @@ function careerScreen() {
 function balResolveAbandoned() {
   if (!S || !S.mdLock) return false;
   const L = S.mdLock; S.mdLock = null;
-  if (L.ct) { // abandoned Champions Trophy match — simulated, result stands
+  if (L.ct) { // abandoned Champions Trophy match, simulated, result stands
     const fx = { ct: true, ctStage: L.ctStage, ctMD: L.ctMD, ctX: L.ctX, ctY: L.ctY, ctHome: L.ctHome, opp: L.opp,
                  oppClub: E.ctClub(S.galaxy, L.opp), koPre: L.koPre };
     const Hc = L.ctHome ? myClub() : fx.oppClub, Ac = L.ctHome ? fx.oppClub : myClub();
@@ -3390,7 +3409,7 @@ function balSwitchLeague(li, ci, midSeason) { // cross-league move within the ga
 }
 function startNewSeason() {
   if (S.seasonOffer) { render(() => transferOfferScreen(S.seasonOffer.avg, S.seasonOffer.myPos)); return; }
-  if (S.galaxy && S.ct && S.ct.alive && !S.ct.done && balCtFixture()) { toast("\ud83c\udf0d Champions Trophy still live \u2014 play your CT tie first!"); render(previewScreen); return; }
+  if (S.galaxy && S.ct && S.ct.alive && !S.ct.done && balCtFixture()) { toast("\ud83c\udf0d Champions Trophy still live, play your CT tie first!"); render(previewScreen); return; }
   if (S.galaxy) { // close out the world season BEFORE transfers/rollover
     balGalaxySim();
     S.galaxy.leagues[S.leagueIdx].results = (S.results || []).slice();
@@ -3400,7 +3419,7 @@ function startNewSeason() {
   const myPos = t.findIndex(r => r.i === S.clubIdx) + 1;
   const avg = S.myStats.ratings.length ? S.myStats.ratings.reduce((a, b) => a + b, 0) / S.myStats.ratings.length : 6;
   let award = null;
-  if (avg >= 7.6) { S.cardType = "bigtime"; S.cardTimer = 0; award = "🏆 BIG TIME CARD — league Best XI season! (+3 all stats, permanent until upgraded)"; }
+  if (avg >= 7.6) { S.cardType = "bigtime"; S.cardTimer = 0; award = "🏆 BIG TIME CARD, league Best XI season! (+3 all stats, permanent until upgraded)"; }
   const boot = Object.entries(S.scorers).sort((x, y) => y[1] - x[1])[0];
   const wonBoot = boot && boot[0] === S.name;
   const champion = myPos === 1;
@@ -3422,7 +3441,7 @@ function startNewSeason() {
       const k = keys[Math.floor(Math.random() * keys.length)];
       S.stats[k] = Math.max(40, S.stats[k] - 1);
     }
-    pushNews("\u23f3 Age " + (S.age + 1) + " next season \u2014 the legs lose a step (\u22121 to two stats). Training can fight it.");
+    pushNews("\u23f3 Age " + (S.age + 1) + " next season, the legs lose a step (\u22121 to two stats). Training can fight it.");
   }
   if (S.galaxy && transferBar && (S.season >= (S.upgrades.agentNet ? 1 : 2) || S.transferRequest)) {
     S.seasonOffer = { avg, myPos }; save();
@@ -3552,12 +3571,12 @@ function giftsScreen() {
     <div class="panel">
       <h2>\ud83c\udf81 Live Events</h2>
       ${live.length ? live.map(g => `<div class="kv"><span>${g.title}<br><span class="sub">until ${g.to}${g.pl ? " \u00b7 includes " + g.pl.name + " (" + g.pl.ovr + ")" : ""}</span></span><button class="btn" data-claimg="${g.id}">CLAIM</button></div>`).join("")
-        : '<p class="sub">No live events right now \u2014 new gifts arrive with updates and special dates. Check back!</p>'}
+        : '<p class="sub">No live events right now, new gifts arrive with updates and special dates. Check back!</p>'}
       ${flGiftClaimed().length ? `<p class="sub" style="margin-top:6px">\u2705 Claimed: ${flGiftClaimed().filter(i => !i.startsWith("code:")).length} event${flGiftClaimed().length > 1 ? "s" : ""}</p>` : ""}
     </div>
     <div class="panel">
       <h2>\ud83c\udff7 Redeem a Code</h2>
-      <p class="sub">Codes are shared on our WhatsApp/social channels \u2014 free players, GP and Legend Coins.</p>
+      <p class="sub">Codes are shared on our WhatsApp/social channels, free players, GP and Legend Coins.</p>
       <input id="redeemin" placeholder="e.g. WELCOME26-AB12-XXXX" style="width:100%;padding:10px;border-radius:8px;border:1px solid #333;background:#101812;color:#e8e8e8;margin:6px 0" />
       <button class="btn" id="redeembtn">REDEEM \ud83c\udf81</button>
     </div>
@@ -3569,7 +3588,7 @@ function giftsScreen() {
         if (x.gp) parts.push("+" + x.gp + " GP"); if (x.lc) parts.push("+" + x.lc + " LC");
         if (x.mlgp) parts.push("+" + x.mlgp + "M ML"); if (x.mllc) parts.push("+" + x.mllc + " ML LC");
         if (x.pl) parts.push("\u2b50 " + x.pl);
-        return `<div class="kv"><span>${x.title}<br><span class="sub">${new Date(x.t).toLocaleDateString()}</span></span><b class="sub">${parts.join(" \u00b7 ") || "\u2014"}</b></div>`;
+        return `<div class="kv"><span>${x.title}<br><span class="sub">${new Date(x.t).toLocaleDateString()}</span></span><b class="sub">${parts.join(" \u00b7 ") || "-"}</b></div>`;
       }).join("")}</div>`;
     } catch (e) { return ""; } })()}
     <button class="btn secondary" id="giftback">\u2b05 Main Menu</button>
@@ -3629,10 +3648,10 @@ function leaderboardScreen() {
   else rows = FL_LB_CACHE.seasonRows;
   const lbFailed = seasonId === "live" ? rows == null && !FL_LB_CACHE.busy && FL_LB_CACHE.fail[mode] : rows === false;
 
-  if (!window.Cloud || !Cloud.enabled()) body = '<p class="sub">Leaderboards need the online service \u2014 not configured in this build.</p>';
+  if (!window.Cloud || !Cloud.enabled()) body = '<p class="sub">Leaderboards need the online service, not configured in this build.</p>';
   else if (lbFailed) body = '<p class="sub">\u26a0\ufe0f Could not reach the rankings. Check your connection and try again.</p><button class="btn secondary" id="lbretry">\ud83d\udd04 Try again</button>';
   else if (rows == null) body = '<p class="sub">\u23f3 Loading global rankings\u2026</p>';
-  else if (!rows.length) body = '<p class="sub">No ranked players yet \u2014 sign in and play to claim the #1 spot!</p>';
+  else if (!rows.length) body = '<p class="sub">No ranked players yet, sign in and play to claim the #1 spot!</p>';
   else if (mode === "bal") {
     body = rows.map((r, i) => {
       const rank = r.rank || (i + 1);
@@ -3676,7 +3695,7 @@ function leaderboardScreen() {
     <div class="panel">
       <h2>${mode === "bal" ? "\u2b50 Top Legends \u00b7 by reputation" : "\ud83c\udfc6 Top Clubs \u00b7 by trophies"}${seasonId !== "live" ? " \u00b7 " + seasonId : ""}</h2>
       ${body}
-      <p class="sub" style="margin-top:8px">Live boards update from cloud saves. Closed seasons are snapshots \u2014 top 3 earn auto-gifts via inbox. Cheated saves never make it here.</p>
+      <p class="sub" style="margin-top:8px">Live boards update from cloud saves. Closed seasons are snapshots, top 3 earn auto-gifts via inbox. Cheated saves never make it here.</p>
     </div>
     <button class="btn secondary" id="lbback">\u2b05 Main Menu</button>
   </div>`;
@@ -3692,8 +3711,8 @@ function ownerScreen() {
     const grant = (fn) => { fn(); save && S && save(); toast("✅ Done"); render(ownerScreen); };
     const g1 = $("#owbalgp"); if (g1) g1.onclick = () => grant(() => { if (S) S.gp += 10000; });
     const g2 = $("#owballc"); if (g2) g2.onclick = () => grant(() => { if (S) S.nl += 100; });
-    const g3 = $("#owmlgp"); if (g3) g3.onclick = () => { flQueueMlGift({ id: "own:" + Date.now(), title: "Owner grant", mlgp: 50 }); toast("✅ Queued — open ML"); };
-    const g4 = $("#owmllc"); if (g4) g4.onclick = () => { flQueueMlGift({ id: "own:" + Date.now(), title: "Owner grant", mllc: 100 }); toast("✅ Queued — open ML"); };
+    const g3 = $("#owmlgp"); if (g3) g3.onclick = () => { flQueueMlGift({ id: "own:" + Date.now(), title: "Owner grant", mlgp: 50 }); toast("✅ Queued, open ML"); };
+    const g4 = $("#owmllc"); if (g4) g4.onclick = () => { flQueueMlGift({ id: "own:" + Date.now(), title: "Owner grant", mllc: 100 }); toast("✅ Queued, open ML"); };
     const ge = $("#owevents"); if (ge) ge.onclick = () => { FL_CLOUD_EVENTS_AT = 0; flRefreshCloudEvents(() => { toast("🎁 " + FL_CLOUD_EVENTS.length + " cloud event(s) loaded"); render(ownerScreen); }); toast("Refreshing…"); };
 
     // Target selector toggle
@@ -3771,7 +3790,7 @@ function ownerScreen() {
     const sp = $("#owspawn"); if (sp) sp.onclick = () => {
       const pos = $("#owpos").value, ovr = Math.max(60, Math.min(99, +($("#owovr").value || 88))), card = $("#owcard").value;
       flQueueMlGift({ id: "own:" + Date.now(), title: "Owner spawn", pl: { pos, ovr, card } });
-      toast("✅ " + card + " " + pos + " " + ovr + " queued — open ML");
+      toast("✅ " + card + " " + pos + " " + ovr + " queued, open ML");
     };
     const sk = $("#owskills"); if (sk) sk.onclick = () => grant(() => { if (S) { S.skillSlotsBought = 3; } });
     const cd = $("#owcamp"); if (cd) cd.onclick = () => { try { const M2 = JSON.parse(localStorage.getItem("footballLegendML_v1")); if (M2) { M2.campDue = true; localStorage.setItem("footballLegendML_v1", JSON.stringify(M2)); if (window.flMirror) flMirror("footballLegendML_v1", JSON.stringify(M2)); } toast("✅ Camp reset"); } catch (e) {} };
@@ -3832,7 +3851,7 @@ function ownerScreen() {
   return `<div class="screen">
     <div class="topbar"><div class="logo"><span class="brand1">OWNER</span> <span class="legend">PANEL</span></div></div>
     <div class="panel"><h2>👑 Superuser · ${flPlayerId()}</h2>
-      <p class="sub">Testing, content & live-ops tools. Owner-only — verified server-side.</p></div>
+      <p class="sub">Testing, content & live-ops tools. Owner-only, verified server-side.</p></div>
 
     <div class="panel"><h2>🎁 Gifting Hub (Individual / All Users)</h2>
       <p class="sub">Gift coins, currency, or special player cards to individual accounts or blast to ALL users simultaneously.</p>
@@ -3953,7 +3972,7 @@ if (S) {
       S.galaxy.leagues[S.leagueIdx].fixtures = S.world.fixtures;
       S.galMD = 0; S.ct = null; S.janOffered = false; S.janOffer = null;
       balGalaxySim();
-      pushNews("\ud83c\udf0d WORLD UPDATE: five more leagues now play alongside yours \u2014 win yours to reach the Champions Trophy.");
+      pushNews("\ud83c\udf0d WORLD UPDATE: five more leagues now play alongside yours, win yours to reach the Champions Trophy.");
       save();
     } catch (e) {}
   }
@@ -4061,6 +4080,7 @@ function flBootScreen() {
   }
 }
 if (!window.Capacitor) flDailyRecord();
+if (document.documentElement && document.documentElement.classList) document.documentElement.classList.toggle("rm", !!getSet().reduceMotion);
 flBootScreen();
 // native save restore (wrapped app only): pull from Preferences (and the Documents backup) and
 // apply it in place -- the old implementation rebooted the page, which could fire mid-match.
@@ -4251,10 +4271,10 @@ function menuScreen() {
       ov.innerHTML = `<div class="introbox">
         <h1 style="margin:0 0 4px">⚽ Welcome, gaffer.</h1>
         <p class="sub" style="margin:0 0 14px">60 seconds, three things to know:</p>
-        <div class="panel" style="margin:8px 0"><b>⭐ Become a Legend</b><p class="sub" style="margin:4px 0 0">Create ONE player, live their whole career. During matches YOU make the big calls — shoot, pass, hold — with honest odds shown for every choice.</p></div>
-        <div class="panel" style="margin:8px 0"><b>🏆 Master League</b><p class="sub" style="margin:4px 0 0">Build a squad from card packs, set tactics, climb the leagues. One save — your club's story is permanent.</p></div>
+        <div class="panel" style="margin:8px 0"><b>⭐ Become a Legend</b><p class="sub" style="margin:4px 0 0">Create ONE player, live their whole career. During matches YOU make the big calls, shoot, pass, hold, with honest odds shown for every choice.</p></div>
+        <div class="panel" style="margin:8px 0"><b>🏆 Master League</b><p class="sub" style="margin:4px 0 0">Build a squad from card packs, set tactics, climb the leagues. One save, your club's story is permanent.</p></div>
         <div class="panel" style="margin:8px 0"><b>🤝 Friend Match</b><p class="sub" style="margin:4px 0 0">Export your squad as a code. Friends import it and try to beat you.</p></div>
-        <p class="sub" style="margin:10px 0">The engine is never scripted — the odds you see are the odds you get. Good luck.</p>
+        <p class="sub" style="margin:10px 0">The engine is never scripted, the odds you see are the odds you get. Good luck.</p>
         <button class="btn" id="introgo" style="width:100%">LET'S GO ➔</button>
       </div>`;
       document.body.appendChild(ov);
@@ -4293,20 +4313,20 @@ function menuScreen() {
     </div>
     <div class="panel" style="cursor:pointer" id="goml">
       <h2>🏟️ Master League</h2>
-      <p class="sub">${mlInfo ? `Continue: <b>${mlInfo.clubName || mlInfo.world.clubs[mlInfo.clubIdx].name}</b> · Season ${mlInfo.season}${(mlInfo.trophies && mlInfo.trophies.length) ? " · 🏆" + mlInfo.trophies.length : ""} · budget ${(mlInfo.budget || 0).toFixed(1)}M GP` : "Found your own club and build a dynasty — one save, forever, like eFootball."}</p>
+      <p class="sub">${mlInfo ? `Continue: <b>${mlInfo.clubName || mlInfo.world.clubs[mlInfo.clubIdx].name}</b> · Season ${mlInfo.season}${(mlInfo.trophies && mlInfo.trophies.length) ? " · 🏆" + mlInfo.trophies.length : ""} · budget ${(mlInfo.budget || 0).toFixed(1)}M GP` : "Found your own club and build a dynasty, one save, forever, like eFootball."}</p>
     </div>
     ${!S && !localStorage.getItem("footballLegendML_v1") ? `<div class="panel" style="border-color:var(--gold)">
-      <p class="sub">👋 <b>New here?</b> This game's promise: every % you see is the engine's true probability — matches are never scripted. Read <b style="color:var(--gold)">How it works</b> below, then create your legend.</p>
+      <p class="sub">👋 <b>New here?</b> This game's promise: every % you see is the engine's true probability, matches are never scripted. Read <b style="color:var(--gold)">How it works</b> below, then create your legend.</p>
     </div>` : ""}
     </div><div class="hubgroup" ${FL_MENU_GROUP === "friends" ? "" : "hidden"}>
     <div class="panel" style="cursor:pointer" id="gofr">
       <h2>🎮 Friend Match (Challenge Codes)</h2>
-      <p class="sub">Set up a match, send the code. Your friend plays the identical honest match on their own phone — then sends the result code back so you can watch it too.</p>
+      <p class="sub">Set up a match, send the code. Your friend plays the identical honest match on their own phone, then sends the result code back so you can watch it too.</p>
     </div>
     </div><div class="hubgroup" ${FL_MENU_GROUP === "matches" ? "" : "hidden"}>
     <div class="panel" style="cursor:pointer" id="goghost">
       <h2>👻 Ghost PvP</h2>
-      <p class="sub">Challenge real players' cloud clubs — async, AI-controlled, same honest engine. No matchmaking server needed.</p>
+      <p class="sub">Challenge real players' cloud clubs, async, AI-controlled, same honest engine. No matchmaking server needed.</p>
     </div>
     <div class="panel" style="cursor:pointer" id="golb">
       <h2>🌐 Global Rankings</h2>
@@ -4315,16 +4335,16 @@ function menuScreen() {
     </div><div class="hubgroup" ${FL_MENU_GROUP === "updates" ? "" : "hidden"}>
     <div class="panel" style="cursor:pointer${newsN ? ";border-color:var(--gold)" : ""}" id="gonews">
       <h2>📢 News Inbox${newsN ? ` <span class="badge gold" style="float:right">${newsN} NEW</span>` : ""}</h2>
-      <p class="sub">Every announcement from the admin console — history, not just the banner.</p>
+      <p class="sub">Every announcement from the admin console, history, not just the banner.</p>
     </div>
     <div class="panel" style="cursor:pointer${liveGifts ? ";border-color:var(--gold)" : ""}" id="gogifts">
       <h2>🎁 Gifts & Events${liveGifts ? ` <span class="badge gold" style="float:right">${liveGifts} LIVE</span>` : ""}</h2>
-      <p class="sub">Free players, GP and Legend Coins — event drops and redeem codes. Everything a gift, nothing pay-to-win.</p>
+      <p class="sub">Free players, GP and Legend Coins, event drops and redeem codes. Everything a gift, nothing pay-to-win.</p>
     </div>
     </div>
     ${flIsOwner() ? `<div class="panel" style="cursor:pointer;border-color:var(--gold)" id="goowner">
       <h2>\ud83d\udc51 Owner Panel</h2>
-      <p class="sub">Superuser tools \u2014 grants, spawns, code generator, engine debug.</p>
+      <p class="sub">Superuser tools, grants, spawns, code generator, engine debug.</p>
     </div>` : ""}
     <div class="optrow" style="margin-top:2px">
       <div class="opt" id="gohow" style="flex:1;text-align:center">\ud83d\udcd6 How it works</div>
@@ -4342,9 +4362,9 @@ const FR_STYLES = {
 };
 function frDuel(hstl, astl) {
   if (!hstl || !astl || !FR_STYLES[hstl] || !FR_STYLES[astl]) return { h: 0, a: 0, txt: "" };
-  if (FR_STYLES[hstl].beats === astl) return { h: 1, a: 0, txt: " " + FR_STYLES[hstl].label + " counters " + FR_STYLES[astl].label + " \u2014 home +1.0 str." };
-  if (FR_STYLES[astl].beats === hstl) return { h: 0, a: 1, txt: " " + FR_STYLES[astl].label + " counters " + FR_STYLES[hstl].label + " \u2014 away +1.0 str." };
-  return { h: 0, a: 0, txt: " Styles neutral \u2014 no bonus." };
+  if (FR_STYLES[hstl].beats === astl) return { h: 1, a: 0, txt: " " + FR_STYLES[hstl].label + " counters " + FR_STYLES[astl].label + ", home +1.0 str." };
+  if (FR_STYLES[astl].beats === hstl) return { h: 0, a: 1, txt: " " + FR_STYLES[astl].label + " counters " + FR_STYLES[hstl].label + ", away +1.0 str." };
+  return { h: 0, a: 0, txt: " Styles neutral, no bonus." };
 }
 
 // ============================ GHOST PvP (async vs cloud clubs) ============================
@@ -4408,7 +4428,7 @@ function ghostScreen() {
   if (!window.Cloud || !Cloud.enabled()) body = '<p class="sub">Ghost PvP needs the online service.</p>';
   else if (FL_GHOST_CACHE == null && FL_GHOST_FAIL && !FL_GHOST_BUSY) body = '<p class="sub">\u26a0\ufe0f Could not reach the online clubs. Check your connection, then press Refresh.</p>';
   else if (FL_GHOST_CACHE == null) body = '<p class="sub">\u23f3 Scouting cloud clubs\u2026</p>';
-  else if (!FL_GHOST_CACHE.length) body = '<p class="sub">No cloud clubs yet \u2014 opponents appear once signed-in managers sync a Master League save.</p>';
+  else if (!FL_GHOST_CACHE.length) body = '<p class="sub">No cloud clubs yet, opponents appear once signed-in managers sync a Master League save.</p>';
   else {
     const myPid = flPlayerId();
     body = FL_GHOST_CACHE.filter(g => g.player_id !== myPid).map((g, i) => {
@@ -4421,7 +4441,7 @@ function ghostScreen() {
         <span class="sub">str ${g.str} · ${ment[0]} · ${st ? st.label : g.style} · S${g.season} · \ud83c\udfc6${g.trophies}</span></span>
         <button class="btn" data-gh="${idx}" style="width:auto;padding:8px 14px">PLAY</button>
       </div>`;
-    }).join("") || '<p class="sub">Only your own club is online \u2014 wait for other managers to sync.</p>';
+    }).join("") || '<p class="sub">Only your own club is online, wait for other managers to sync.</p>';
   }
   return `<div class="screen">
     <div class="topbar"><div class="logo"><span class="brand1">GHOST</span> <span class="legend">PvP</span></div></div>
@@ -4523,7 +4543,7 @@ function friendlyScreen() {
           </div>
           <div class="optrow">${[3, 4, 5, 6].map(n => `<div class="opt ${frSubs === n ? "sel" : ""}" data-frsb="${n}" style="flex:1;font-size:.7rem">${n} subs</div>`).join("")}</div>
           <p class="sub" style="margin-top:8px">Your form override (\u25b2\u25bc \u00b7 honest \u00b1str, visible in the odds)</p>
-          <div class="optrow">${[-2, -1, 0, 1, 2].map(fv => `<div class="opt ${myForm === fv ? "sel" : ""}" data-frf="${fv}" style="flex:1;font-size:.7rem">${fv > 0 ? "\u25b2".repeat(fv) : fv < 0 ? "\u25bc".repeat(-fv) : "\u2014"}</div>`).join("")}</div>
+          <div class="optrow">${[-2, -1, 0, 1, 2].map(fv => `<div class="opt ${myForm === fv ? "sel" : ""}" data-frf="${fv}" style="flex:1;font-size:.7rem">${fv > 0 ? "\u25b2".repeat(fv) : fv < 0 ? "\u25bc".repeat(-fv) : "-"}</div>`).join("")}</div>
           <button class="btn" id="frgen" ${myClubI < 0 ? "disabled" : ""}>GET CHALLENGE CODE</button>
           ${code ? `<p class="sub" style="margin-top:8px">Send this offline code to your friend:</p><textarea readonly style="width:100%;height:70px" onclick="this.select()">${code}</textarea><button class="btn secondary" id="frshort">GET 6-DIGIT ONLINE CODE</button><p class="sub" id="frshortout">Short codes require sign-in and expire after 30 minutes.</p>` : ""}`;
       } else if (tab === "accept") {
@@ -4538,22 +4558,22 @@ function friendlyScreen() {
             <p class="sub" style="margin-top:8px">Pick YOUR club:</p>${clubGrid(myClubI)}
             <p class="sub" style="margin-top:8px">Your mentality</p>${mentRow(myMent)}
             ${ch.hstl ? `<p class="sub" style="margin-top:8px">Your playing style (theirs is SEALED \ud83d\udd12 \u00b7 counter it for +1.0)</p>${styleRow(myStyl)}` : ""}
-            ${ch.v >= 3 ? `<p class="sub" style="margin-top:8px">Match rules: <b>${ch.hh ? "they are home" : "YOU are home"}</b> \u00b7 ${ch.sb || 5} subs \u00b7 their form ${ch.hf > 0 ? "\u25b2".repeat(ch.hf) : ch.hf < 0 ? "\u25bc".repeat(-ch.hf) : "\u2014"}</p>
+            ${ch.v >= 3 ? `<p class="sub" style="margin-top:8px">Match rules: <b>${ch.hh ? "they are home" : "YOU are home"}</b> \u00b7 ${ch.sb || 5} subs \u00b7 their form ${ch.hf > 0 ? "\u25b2".repeat(ch.hf) : ch.hf < 0 ? "\u25bc".repeat(-ch.hf) : "-"}</p>
             <p class="sub" style="margin-top:8px">Your form override (honest \u00b1str)</p>
-            <div class="optrow">${[-2, -1, 0, 1, 2].map(fv => `<div class="opt ${myForm === fv ? "sel" : ""}" data-frf="${fv}" style="flex:1;font-size:.7rem">${fv > 0 ? "\u25b2".repeat(fv) : fv < 0 ? "\u25bc".repeat(-fv) : "\u2014"}</div>`).join("")}</div>` : ""}
+            <div class="optrow">${[-2, -1, 0, 1, 2].map(fv => `<div class="opt ${myForm === fv ? "sel" : ""}" data-frf="${fv}" style="flex:1;font-size:.7rem">${fv > 0 ? "\u25b2".repeat(fv) : fv < 0 ? "\u25bc".repeat(-fv) : "-"}</div>`).join("")}</div>` : ""}
             <button class="btn" id="frplay" ${myClubI < 0 ? "disabled" : ""}>\u26bd PLAY THE MATCH</button>`;
         }
       } else {
         body = `<h2>\ud83d\udcfa Watch a Result</h2>
-          <p class="sub">Your friend played your challenge? Paste the result code they sent back \u2014 you'll watch the exact same match.</p>
+          <p class="sub">Your friend played your challenge? Paste the result code they sent back, you'll watch the exact same match.</p>
           <textarea id="frin" style="width:100%;height:70px" placeholder="paste result code"></textarea>
           <button class="btn" id="frwatch">WATCH \u2794</button>
           <div class="panel" style="margin-top:10px">
             <h2 style="font-size:.85rem">\ud83d\udcf1 How to connect</h2>
             <p class="sub">1\ufe0f\u20e3 CREATE a challenge \u2192 copy the code.<br>
-            2\ufe0f\u20e3 Send it over WhatsApp/SMS \u2014 any messenger works, no internet needed in the game.<br>
+            2\ufe0f\u20e3 Send it over WhatsApp/SMS, any messenger works, no internet needed in the game.<br>
             3\ufe0f\u20e3 Your friend hits ACCEPT, pastes it, picks their side, plays.<br>
-            4\ufe0f\u20e3 They send back the RESULT code \u2014 paste it here to watch the identical match.<br>
+            4\ufe0f\u20e3 They send back the RESULT code, paste it here to watch the identical match.<br>
             \ud83d\udd12 Both phones simulate the same honest match. Codes encode settings but are not encrypted; share them only with people you trust.</p>
           </div>`;
       }
@@ -4621,13 +4641,13 @@ function startFrMatch(R, mode) {
   const seed = E.hashSeed(parts.join("~"));
   const duel = frDuel(R.hstl, R.astl);
   const hForm = (R.hf || 0) * 0.75, aForm = (R.af || 0) * 0.75; // honest form \u00b1str, visible in odds
-  // hh=false means the CREATOR chose away — swap who is listed as the home team
+  // hh=false means the CREATOR chose away, swap who is listed as the home team
   const creator = { name: R.hn, short: R.hshort, str: R.hs + FR_MENTS[R.hm][1] + duel.h + hForm, col1: "#2b7a4b", col2: "#fff" };
   const acceptor = { name: R.an, short: R.ashort, str: R.as + FR_MENTS[R.am][1] + duel.a + aForm, col1: "#7a2b2b", col2: "#fff" };
   const Hc = (R.v >= 3 && R.hh === false) ? acceptor : creator;
   const Ac = (R.v >= 3 && R.hh === false) ? creator : acceptor;
   const probs = E.winProbs(Hc, Ac, 600);
-  const ruleTxt = R.v >= 3 ? ` \u00b7 ${R.sb || 5} subs \u00b7 form ${R.hf > 0 ? "\u25b2".repeat(R.hf) : R.hf < 0 ? "\u25bc".repeat(-(R.hf)) : "\u2014"}/${(R.af || 0) > 0 ? "\u25b2".repeat(R.af) : (R.af || 0) < 0 ? "\u25bc".repeat(-(R.af)) : "\u2014"}` : "";
+  const ruleTxt = R.v >= 3 ? ` \u00b7 ${R.sb || 5} subs \u00b7 form ${R.hf > 0 ? "\u25b2".repeat(R.hf) : R.hf < 0 ? "\u25bc".repeat(-(R.hf)) : "-"}/${(R.af || 0) > 0 ? "\u25b2".repeat(R.af) : (R.af || 0) < 0 ? "\u25bc".repeat(-(R.af)) : "-"}` : "";
   render(() => friendlyMatch(Hc, Ac, probs, { seed, R, mode, duelTxt: duel.txt + ruleTxt }));
 }
 
@@ -4661,7 +4681,7 @@ function friendlyMatch(Hc, Ac, probs, ctx) {
       const isGhost = ctx.mode === "ghost";
       decEl.style.display = "block";
       decEl.innerHTML = `<div class="scenline">\ud83c\udfc1 ${winner}</div>
-        <p class="sub" style="margin:4px 0"><b>${Hc.short} ${r.gH} - ${r.gA} ${Ac.short}</b> \u00b7 odds were ${probs.home}%/${probs.draw}%/${probs.away}% \u2014 honest engine${isGhost ? " \u00b7 Ghost PvP (AI ran their tactics)" : ", both phones see the identical match"}.</p>
+        <p class="sub" style="margin:4px 0"><b>${Hc.short} ${r.gH} - ${r.gA} ${Ac.short}</b> \u00b7 odds were ${probs.home}%/${probs.draw}%/${probs.away}%, honest engine${isGhost ? " \u00b7 Ghost PvP (AI ran their tactics)" : ", both phones see the identical match"}.</p>
         ${ctx.duelTxt ? `<p class="sub">${ctx.duelTxt}</p>` : ""}
         ${resCode ? `<p class="sub">\ud83d\udce4 Send this RESULT CODE back so they can watch:</p><textarea readonly style="width:100%;height:64px" onclick="this.select()">${resCode}</textarea><button class="btn secondary" id="frshortres">GET 6-DIGIT ONLINE RESULT</button><p class="sub" id="frshortresout">Requires sign-in; expires in 30 minutes.</p>` : ""}
         <button class="btn" id="fragain">${isGhost ? "\u2b05 GHOST PvP" : "\u2b05 FRIEND MATCH HUB"}</button>
@@ -4745,7 +4765,7 @@ function janOfferScreen() {
   const club = S.galaxy.leagues[pick.li].clubs[pick.i];
   setTimeout(() => {
     const acc = $("#janacc"); if (acc) acc.onclick = () => {
-      if (S.ct && !S.ct.done) { // CT place belongs to the old club — sim it out without you
+      if (S.ct && !S.ct.done) { // CT place belongs to the old club, sim it out without you
         S.ct.alive = false;
         if (S.ct.stage === "group") {
           E.ctSimGroups(S.ct, S.galaxy, S.seed + ":bal:s" + S.season, 6, false);
@@ -4765,7 +4785,7 @@ function janOfferScreen() {
       save(); render(homeScreen);
     };
     const dec = $("#jandec"); if (dec) dec.onclick = () => {
-      pushNews("\ud83d\udcf0 " + S.name + " turns down a January move \u2014 staying loyal to " + myClub().name + ".");
+      pushNews("\ud83d\udcf0 " + S.name + " turns down a January move, staying loyal to " + myClub().name + ".");
       save(); render(homeScreen);
     };
   }, 0);
@@ -4777,7 +4797,7 @@ function janOfferScreen() {
     <div class="panel">
       <h2>${club.name} <span class="badge gold" style="float:right">str ${club.str}</span></h2>
       <p class="sub">${pick.lg} \u00b7 mid-season switch \u00b7 <b style="color:var(--gold)">+600 GP signing bonus</b></p>
-      <p class="sub">You inherit their league position and fixtures. Your cup run${S.ct ? " and Champions Trophy place" : ""} stay${S.ct ? "" : "s"} with your old club \u2014 a real cost of moving.</p>
+      <p class="sub">You inherit their league position and fixtures. Your cup run${S.ct ? " and Champions Trophy place" : ""} stay${S.ct ? "" : "s"} with your old club, a real cost of moving.</p>
       <button class="btn" id="janacc">ACCEPT THE MOVE \u2708\ufe0f</button>
       <button class="btn secondary" id="jandec">STAY \ud83c\udfe0</button>
     </div>
@@ -4804,7 +4824,7 @@ function transferOfferScreen(avg, myPos) {
     document.querySelectorAll("[data-offer]").forEach(o => o.onclick = () => {
       const pick = o.dataset.offer;
       if (pick === "stay") {
-        pushNews("\ud83d\udcf0 " + S.name + " rejects the moves \u2014 loyalty! One more season at " + myClub().name + ".");
+        pushNews("\ud83d\udcf0 " + S.name + " rejects the moves, loyalty! One more season at " + myClub().name + ".");
         toast("Staying home. Deliver again and they'll return.");
       } else {
         const off = offers.find(x => x.key === pick);
@@ -4827,7 +4847,7 @@ function transferOfferScreen(avg, myPos) {
     </div>`).join("")}
     <div class="panel" style="cursor:pointer" data-offer="stay">
       <h2>\ud83c\udfe0 Stay at ${myClub().name}</h2>
-      <p class="sub">Another season home \u2014 the offers return if you deliver again.</p>
+      <p class="sub">Another season home, the offers return if you deliver again.</p>
     </div>
   </div>`;
 }
@@ -4845,18 +4865,18 @@ function finishSeasonRollover() {
       pushNews("\ud83c\udf0d " + myClub().name + " QUALIFY for the CHAMPIONS TROPHY! Continental nights ahead (+10 LC).");
     } else {
       S.ct = null;
-      if (q) pushNews("\ud83c\udf0d No Champions Trophy football this season \u2014 finish top of the league to qualify.");
+      if (q) pushNews("\ud83c\udf0d No Champions Trophy football this season, finish top of the league to qualify.");
     }
   }
   S.season++; S.matchday = 0; S.results = [];
   S.age = (S.age || 17) + 1;
   if (S.age >= 45) { balRetire(true); return; } // 45: the boots come off, no exceptions
-  if (S.age >= 41) pushNews("\u23f3 " + S.name + " is " + S.age + " \u2014 every season now could be the last. Retirement is forced at 45.");
+  if (S.age >= 41) pushNews("\u23f3 " + S.name + " is " + S.age + ", every season now could be the last. Retirement is forced at 45.");
   S.myStats = { apps: 0, goals: 0, assists: 0, ratings: [] };
   S.scorers = {}; S.fullNames = true;
   S.cup = { round: 0, alive: true };
   S.condition = 100; S.injury = 0;
-  pushNews(`\ud83d\uddd3 Season ${S.season} kicks off \u2014 ${S.name} (age ${S.age}) and ${myClub().name} dream big.`);
+  pushNews(`\ud83d\uddd3 Season ${S.season} kicks off, ${S.name} (age ${S.age}) and ${myClub().name} dream big.`);
   S.lastFive = []; S.transferRequest = false; S.gp += 300; S.nl += 10;
   save();
   render(homeScreen);
@@ -4888,6 +4908,7 @@ function settingsScreen() {
     };
     $("#errclear").onclick = () => { localStorage.removeItem("flErrLog"); toast("Log cleared"); render(settingsScreen); };
     $("#tgcut").onclick = () => { setSet("cutscenes", !(getSet().cutscenes !== false)); render(settingsScreen); };
+    $("#tgmotion").onclick = () => { setSet("reduceMotion", !getSet().reduceMotion); document.documentElement.classList.toggle("rm", !!getSet().reduceMotion); render(settingsScreen); };
     $("#tgmode").onclick = () => { setSet("longCommentary", getSet().longCommentary === 1 ? 0 : 1); render(settingsScreen); }; // #4 default commentary mode
     const shortBak = $("#shortbackup"); if (shortBak) shortBak.onclick = async () => {
       if (!window.Cloud || !Cloud.signedIn()) { toast("Sign in to the backup account first"); return; }
@@ -4911,7 +4932,7 @@ function settingsScreen() {
       const pack = { v: 1, t: Date.now(), bal: localStorage.getItem(SAVE_KEY), ml: localStorage.getItem("footballLegendML_v1"), daily: localStorage.getItem(FL_DAILY_KEY) };
       $("#bakout").value = btoa(unescape(encodeURIComponent(JSON.stringify(pack))));
       $("#bakout").style.display = "block";
-      toast("\ud83d\udcbe Backup code generated \u2014 copy it somewhere safe");
+      toast("\ud83d\udcbe Backup code generated, copy it somewhere safe");
     };
     $("#rsbak").onclick = () => {
       try {
@@ -4964,7 +4985,7 @@ function settingsScreen() {
             else toast("\u274c " + ((r && r.msg) || "Wrong key"));
           });
         } else {
-          toast("\u274c Sign in with Google first \u2014 owner unlock is server-verified");
+          toast("\u274c Sign in with Google first, owner unlock is server-verified");
         }
       }
     };
@@ -4994,10 +5015,10 @@ function settingsScreen() {
         : `<div class="kv"><span>\u2601\ufe0f Cloud</span><b style="color:#caa">not connected</b></div>
            <p class="sub">Optional: connect Google to back up your careers online and play across devices. The game works fully offline without it.</p>
            <button class="btn" id="cloudin">\ud83d\udd11 SIGN IN WITH GOOGLE</button>`)
-        : `<p class="sub">Your permanent ID \u2014 cloud saves attach to it once online services are configured.</p>`}
-      <div class="kv"><span>\u2b50 BaL career</span><b>${S ? S.name + " \u00b7 " + lifeApps + " apps \u00b7 " + lifeGoals + " goals" : "\u2014"}</b></div>
-      <div class="kv"><span>\ud83c\udfc6 ML club</span><b>${mlS ? (mlS.clubName || "founded") + " \u00b7 " + mlSeasons + " seasons \u00b7 " + mlTrophies + " trophies" : "\u2014"}</b></div>
-      <div class="kv"><span>\ud83d\udcbe Backup protection</span><b>${window.Capacitor ? "\u2705 Auto (file + Android)" : "\u26a0\ufe0f Browser \u2014 use backup codes"}</b></div>
+        : `<p class="sub">Your permanent ID, cloud saves attach to it once online services are configured.</p>`}
+      <div class="kv"><span>\u2b50 BaL career</span><b>${S ? S.name + " \u00b7 " + lifeApps + " apps \u00b7 " + lifeGoals + " goals" : "-"}</b></div>
+      <div class="kv"><span>\ud83c\udfc6 ML club</span><b>${mlS ? (mlS.clubName || "founded") + " \u00b7 " + mlSeasons + " seasons \u00b7 " + mlTrophies + " trophies" : "-"}</b></div>
+      <div class="kv"><span>\ud83d\udcbe Backup protection</span><b>${window.Capacitor ? "\u2705 Auto (file + Android)" : "\u26a0\ufe0f Browser, use backup codes"}</b></div>
     </div>
     <div class="panel"><h2>\u2699\ufe0f Preferences & Utilities</h2>
       <div class="kv"><span>\u27f3 Refresh screen</span><button class="btn secondary" id="pgrefresh">REFRESH</button></div>
@@ -5006,10 +5027,11 @@ function settingsScreen() {
       <div class="kv"><span>\ud83e\ude7a Error log (${(() => { try { return JSON.parse(localStorage.getItem("flErrLog") || "[]").length; } catch (e) { return 0; } })()} entries)</span><span><button class="btn secondary" id="errcopy">COPY</button> <button class="btn secondary" id="errclear">CLEAR</button></span></div>
       <p class="sub">If something breaks, tap COPY and send the text to the developer.</p>
       <div class="kv"><span>\ud83c\udfac 3D cutscenes</span><button class="btn secondary" id="tgcut">${st.cutscenes !== false ? "ON" : "OFF"}</button></div>
+      <div class="kv"><span>Reduce motion</span><button class="btn secondary" id="tgmotion">${st.reduceMotion ? "ON" : "OFF"}</button></div>
       <div class="kv"><span>\u23e9 Match commentary</span><button class="btn secondary" id="tgmode">${st.longCommentary === 1 ? "FULL" : "KEY HIGHLIGHTS"}</button></div>
     </div>
     <div class="panel"><h2>\ud83d\udcbe Backup & Restore</h2>
-      <p class="sub">In the app, saves are protected automatically: a backup file in your phone's <b>Documents/FootballLegend</b> folder (survives uninstall \u2014 you'll be offered a restore on reinstall) plus Android's own app backup. The code below is a third option for moving between devices.</p>
+      <p class="sub">In the app, saves are protected automatically: a backup file in your phone's <b>Documents/FootballLegend</b> folder (survives uninstall, you'll be offered a restore on reinstall) plus Android's own app backup. The code below is a third option for moving between devices.</p>
       <div class="kv"><span>BaL save</span><b>${localStorage.getItem(SAVE_KEY) ? kb(localStorage.getItem(SAVE_KEY)) + " KB" : "none"}</b></div>
       <div class="kv"><span>ML save</span><b>${localStorage.getItem("footballLegendML_v1") ? kb(localStorage.getItem("footballLegendML_v1")) + " KB" : "none"}</b></div>
       <p class="sub">Optional online recovery: the same Google account is required on both devices. The short code expires in 30 minutes and points to your existing cloud backup, not a copy of local progress. Sync first.</p>
@@ -5035,11 +5057,11 @@ function howScreen() {
   const sec = (t, b) => `<div class="panel"><h2>${t}</h2><p class="sub" style="line-height:1.55">${b}</p></div>`;
   return `<div class="screen">
     <div class="topbar"><div class="logo"><span class="brand1">HOW IT</span> <span class="legend">WORKS</span></div></div>
-    ${sec("\ud83c\udfb2 The honesty law", "Every percentage you see \u2014 win odds, shot odds, free kick conversion \u2014 is the engine's <b>true probability</b>, verified by automated tests on every build. No scripted comebacks, no rubber-banding, no hidden difficulty. If it says 72%, it happens 72% of the time.")}
-    ${sec("\u2b50 Become a Legend", "You are one player. During matches the game <b>hard-pauses</b> at your big moments: SHOOT / PASS / HOLD each show real odds. HOLD (\ud83d\udee1) sacrifices the chance to lock possession and guarantees a better one (\u00d71.3 quality). Set pieces have techniques driven by different stats \u2014 they're shown on each button (CURL \u00b7 SHO). Stamina drains and honestly lowers your odds; use SUB when protecting fitness matters. Your pre-match Game Plan is position-specific \u2014 keepers pick how they command the box, defenders how they defend, attackers how they attack \u2014 and it genuinely changes the engine (each plan says how). Train stats your position actually rewards \u2014 the Training screen shows exactly what each point does.")}
-    ${sec("\ud83c\udfdf\ufe0f Master League", "You are the manager. Set formation, mentality & playing style (all modifiers shown, applied literally; styles duel \u2014 counter theirs for +1.0 str, scout opponents to reveal it). Pick your XI, then make calls at half-time and the 65' window \u2014 subs and mentality shifts wire straight into the live engine. Between fixtures, take on \ud83c\udfae Event Matches vs AI-controlled rival manager teams (extra GP & trainers, \u221215 XI fitness) \u2014 some league clubs are run by AI manager accounts too (\ud83c\udfae tag in the table). Gate receipts always cover your wage bill: results decide profit, never losses. Build the squad via the market, card draws and \ud83d\udcaa trainer cards; surplus players \u267b convert into trainers. One club, one save, forever \u2014 bad seasons bring board pressure and budget cuts, never a reset.")}
-    ${sec("\ud83d\udcb0 Economy", "BaL: GP (earned everywhere) + rare Legend Coins (upgrades, cosmetics). ML: one GP budget \u2014 transfers, wages, draws, trainers all pull from it. Nothing is pay-to-win because there is nothing to pay \u2014 it's your game.")}
-    ${sec("\ud83d\udcbe Your saves", "Careers live in this device's browser storage. <b>Make a backup code in Settings</b> \u2014 clearing browser data deletes careers permanently.")}
+    ${sec("\ud83c\udfb2 The honesty law", "Every percentage you see, win odds, shot odds, free kick conversion, is the engine's <b>true probability</b>, verified by automated tests on every build. No scripted comebacks, no rubber-banding, no hidden difficulty. If it says 72%, it happens 72% of the time.")}
+    ${sec("\u2b50 Become a Legend", "You are one player. During matches the game <b>hard-pauses</b> at your big moments: SHOOT / PASS / HOLD each show real odds. HOLD (\ud83d\udee1) sacrifices the chance to lock possession and guarantees a better one (\u00d71.3 quality). Set pieces have techniques driven by different stats, they're shown on each button (CURL \u00b7 SHO). Stamina drains and honestly lowers your odds; use SUB when protecting fitness matters. Your pre-match Game Plan is position-specific, keepers pick how they command the box, defenders how they defend, attackers how they attack, and it genuinely changes the engine (each plan says how). Train stats your position actually rewards, the Training screen shows exactly what each point does.")}
+    ${sec("\ud83c\udfdf\ufe0f Master League", "You are the manager. Set formation, mentality & playing style (all modifiers shown, applied literally; styles duel, counter theirs for +1.0 str, scout opponents to reveal it). Pick your XI, then make calls at half-time and the 65' window, subs and mentality shifts wire straight into the live engine. Between fixtures, take on \ud83c\udfae Event Matches vs AI-controlled rival manager teams (extra GP & trainers, \u221215 XI fitness), some league clubs are run by AI manager accounts too (\ud83c\udfae tag in the table). Gate receipts always cover your wage bill: results decide profit, never losses. Build the squad via the market, card draws and \ud83d\udcaa trainer cards; surplus players \u267b convert into trainers. One club, one save, forever, bad seasons bring board pressure and budget cuts, never a reset.")}
+    ${sec("\ud83d\udcb0 Economy", "BaL: GP (earned everywhere) + rare Legend Coins (upgrades, cosmetics). ML: one GP budget, transfers, wages, draws, trainers all pull from it. Nothing is pay-to-win because there is nothing to pay, it's your game.")}
+    ${sec("\ud83d\udcbe Your saves", "Careers live in this device's browser storage. <b>Make a backup code in Settings</b>, clearing browser data deletes careers permanently.")}
     <button class="btn" id="howback">\u2b05 MAIN MENU</button>
   </div>`;
 }

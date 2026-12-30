@@ -1,5 +1,5 @@
 /* ============================================================
-   FOOTBALL LEGEND — match/career engine (pure logic, no DOM)
+   FOOTBALL LEGEND, match/career engine (pure logic, no DOM)
    Fairness rule: winProbs() runs the SAME match core the game
    uses (auto decisions). Displayed odds ARE the engine's odds.
    No rigging.
@@ -557,24 +557,24 @@ function rolesFor(pos) {
 // ---------- Chance scenarios (variety in decision moments) ----------
 const CHANCE_SCENARIOS = [
   { id: "openplay", label: "Space opens up in the final third",              conv: 0,     shoot: 1.0,  pass: 1.0,  w: 3 },
-  { id: "counter",  label: "Lightning counter \u2014 their defence is backpedalling!", conv: 0.06, shoot: 1.10, pass: 1.10, w: 2 },
-  { id: "oneonone", label: "You're clean through \u2014 only the keeper to beat!",     conv: 0.12, shoot: 1.25, pass: 0.80, w: 1 },
+  { id: "counter",  label: "Lightning counter, their defence is backpedalling!", conv: 0.06, shoot: 1.10, pass: 1.10, w: 2 },
+  { id: "oneonone", label: "You're clean through, only the keeper to beat!",     conv: 0.12, shoot: 1.25, pass: 0.80, w: 1 },
   { id: "edge",     label: "The ball breaks to you on the edge of the box",  conv: -0.04, shoot: 0.90, pass: 1.12, w: 2 },
-  { id: "cross",    label: "The cross hangs in the air \u2014 you attack it!",         conv: 0.03,  shoot: 1.05, pass: 0.70, w: 2 },
+  { id: "cross",    label: "The cross hangs in the air, you attack it!",         conv: 0.03,  shoot: 1.05, pass: 0.70, w: 2 },
   { id: "cutback",  label: "Cut-back arrives at your feet inside the box",   conv: 0.08,  shoot: 1.15, pass: 1.00, w: 2 },
-  { id: "header",   label: "Corner swings in \u2014 you rise highest!",          conv: 0.02,  shoot: 1.08, pass: 0.60, w: 2 },
-  { id: "rebound",  label: "Keeper spills it \u2014 rebound at your feet!",       conv: 0.15,  shoot: 1.30, pass: 0.70, w: 1 },
-  { id: "solo",     label: "You've beaten your marker \u2014 the lane opens!",    conv: 0.05,  shoot: 1.10, pass: 1.05, w: 2 },
+  { id: "header",   label: "Corner swings in, you rise highest!",          conv: 0.02,  shoot: 1.08, pass: 0.60, w: 2 },
+  { id: "rebound",  label: "Keeper spills it, rebound at your feet!",       conv: 0.15,  shoot: 1.30, pass: 0.70, w: 1 },
+  { id: "solo",     label: "You've beaten your marker, the lane opens!",    conv: 0.05,  shoot: 1.10, pass: 1.05, w: 2 },
   { id: "longshot", label: "They stand off you 25 yards out...",                  conv: -0.08, shoot: 0.85, pass: 1.15, w: 2 }
 ];
 const GK_SCENARIOS = [
   { id: "gk1v1",    label: "Striker clean through on you!",                  conv: 0.10,  stayAdj: 0,     rushAdj: 0.04, blunder: 0.15, w: 2 },
   { id: "gklong",   label: "They wind up from distance...",                  conv: -0.06, stayAdj: 0.06,  rushAdj: -0.05, blunder: 0.10, w: 2 },
-  { id: "gkscram",  label: "Chaos in your box \u2014 the ball breaks loose!", conv: 0.04, stayAdj: -0.02, rushAdj: 0.03, blunder: 0.12, w: 1 },
+  { id: "gkscram",  label: "Chaos in your box, the ball breaks loose!", conv: 0.04, stayAdj: -0.02, rushAdj: 0.03, blunder: 0.12, w: 1 },
   { id: "gkcross",  label: "Dangerous cross whipped to the far post!",           conv: 0.00,  stayAdj: 0.04,  rushAdj: 0.05,  blunder: 0.14, w: 2 },
-  { id: "gkdefl",   label: "Deflected strike \u2014 it's changed direction!",     conv: 0.06,  stayAdj: -0.05, rushAdj: -0.02, blunder: 0.10, w: 1 },
-  { id: "gkback",   label: "Backpass under pressure \u2014 striker closing fast!", conv: -0.10, stayAdj: 0.05,  rushAdj: 0.02,  blunder: 0.18, w: 1 },
-  { id: "gkfree",   label: "Free header from the corner \u2014 point-blank!",     conv: 0.12,  stayAdj: -0.03, rushAdj: -0.06, blunder: 0.10, w: 1 }
+  { id: "gkdefl",   label: "Deflected strike, it's changed direction!",     conv: 0.06,  stayAdj: -0.05, rushAdj: -0.02, blunder: 0.10, w: 1 },
+  { id: "gkback",   label: "Backpass under pressure, striker closing fast!", conv: -0.10, stayAdj: 0.05,  rushAdj: 0.02,  blunder: 0.18, w: 1 },
+  { id: "gkfree",   label: "Free header from the corner, point-blank!",     conv: 0.12,  stayAdj: -0.03, rushAdj: -0.06, blunder: 0.10, w: 1 }
 ];
 function pickWeighted(rng, arr) {
   const total = arr.reduce((t, x) => t + x.w, 0);
@@ -588,7 +588,7 @@ function pickWeighted(rng, arr) {
    createMatch() steps one minute at a time. When the user's
    player is on the ball (or facing a shot as GK), step() returns
    a `decision`; the UI (or auto-resolver) calls decide(choice).
-   Choices — outfield: 'shoot' | 'pass' | 'hold' | 'auto'
+   Choices, outfield: 'shoot' | 'pass' | 'hold' | 'auto'
              GK:       'stay'  | 'rush' | 'auto'
    All outcomes are honest functions of stats + probabilities.
    ============================================================ */
@@ -596,10 +596,10 @@ function pickWeighted(rng, arr) {
 // Shown odds and resolved odds come from defChoiceOdds() ONLY, so the four buttons are the
 // exact probabilities the engine rolls. No hidden difficulty, ever.
 const DEF_SCENARIOS = [
-  { id: "wing1v1",  label: "Their winger runs at you \u2014 one-on-one!",        conv: 0.02, tackleAdj: 0.00, jockeyAdj: 0.04, stepAdj: -0.03, w: 3 },
+  { id: "wing1v1",  label: "Their winger runs at you, one-on-one!",        conv: 0.02, tackleAdj: 0.00, jockeyAdj: 0.04, stepAdj: -0.03, w: 3 },
   { id: "through",  label: "A through ball is played in behind you!",            conv: 0.10, tackleAdj: -0.05, jockeyAdj: 0.06, stepAdj: 0.02, w: 2 },
-  { id: "cross",    label: "The cross is coming in \u2014 attack it or hold?",  conv: 0.04, tackleAdj: 0.02, jockeyAdj: -0.02, stepAdj: -0.02, w: 2 },
-  { id: "counter2", label: "They break 2-on-2 \u2014 the counter is on!",        conv: 0.08, tackleAdj: -0.04, jockeyAdj: 0.05, stepAdj: 0.04, w: 2 },
+  { id: "cross",    label: "The cross is coming in, attack it or hold?",  conv: 0.04, tackleAdj: 0.02, jockeyAdj: -0.02, stepAdj: -0.02, w: 2 },
+  { id: "counter2", label: "They break 2-on-2, the counter is on!",        conv: 0.08, tackleAdj: -0.04, jockeyAdj: 0.05, stepAdj: 0.04, w: 2 },
   { id: "setmark",  label: "Your man peels off at the set piece!",               conv: 0.06, tackleAdj: 0.00, jockeyAdj: 0.00, stepAdj: 0.00, w: 1 }
 ];
 function defChoiceOdds(choice, scen, eff, role, skills, stam) {
@@ -681,7 +681,7 @@ function createMatch(home, away, opts) {
   let strA = (away && away.str != null) ? away.str : 65;
   let powH = Math.pow(strH, 1.7), powA = Math.pow(strA, 1.7);
   let shareH = powH / (powH + powA);
-  function setStrengths(hs, as) { // ML: mid-match tactics — absolute strengths incl. any home adv
+  function setStrengths(hs, as) { // ML: mid-match tactics, absolute strengths incl. any home adv
     strH = hs; strA = as;
     powH = Math.pow(strH, 1.7); powA = Math.pow(strA, 1.7);
     shareH = powH / (powH + powA);
@@ -743,7 +743,7 @@ function createMatch(home, away, opts) {
         st.pKeyPasses++; st.rating += 0.12;
         out.push(ev(rng() < .5 ? "save" : "miss", ctx.isHome, { keypass: "you", choice, scen: ctx.scen && ctx.scen.id }));
       }
-    } else { // hold — success rolls on DRI/PHY (fatigue-scaled)
+    } else { // hold, success rolls on DRI/PHY (fatigue-scaled)
       const keepP = Math.min(0.95, 0.45 + eS("DRI") / 220 + eS("PHY") / 300 + (ps ? (ps.hold - 1) * 0.15 : 0));
       if (rng() < keepP) {
         st.rating += 0.06;
@@ -1038,8 +1038,8 @@ function createMatch(home, away, opts) {
   return { step, decide, result, requestSub, setStrengths, setRole, state: st };
 }
 
-// Honest decision odds — EXACT mirrors of resolveChance/resolveGK math.
-// PES/eFootball-style player skills — multipliers applied IDENTICALLY in decisionOdds and resolve math.
+// Honest decision odds, EXACT mirrors of resolveChance/resolveGK math.
+// PES/eFootball-style player skills, multipliers applied IDENTICALLY in decisionOdds and resolve math.
 // Every skill is position-gated via SKILL_POS / skillsFor(pos). GKs never roll Outside Curler etc.
 const SKILLS = {
   // ---- outfield finishing / set pieces ----
@@ -1170,7 +1170,7 @@ function decisionOdds(dec, player, roleId) {
     shoot: Math.round(shoot * 100), pass: Math.round(pass * 100), hold: Math.round(hold * 100) };
 }
 
-// Batch runner (auto decisions) — used by odds, AI matchdays, and tests.
+// Batch runner (auto decisions), used by odds, AI matchdays, and tests.
 function simulateMatch(home, away, opts) {
   const m = createMatch(home, away, opts);
   const events = [];
@@ -1331,7 +1331,7 @@ function ctGroupFixtures(slot) { // 6 MDs of a 4-team double round-robin, from o
 }
 function ctSimGroups(ct, gal, seed, uptoMD, skipMine) {
   // sim all group matches for matchdays < uptoMD that are not mine (mine come from real play)
-  const fxAll = [[0,1,2,3].map(()=>null)]; // placeholder — we sim pairwise directly
+  const fxAll = [[0,1,2,3].map(()=>null)]; // placeholder, we sim pairwise directly
   for (let md = 0; md < uptoMD; md++) {
     ct.groups.forEach((g, gi) => {
       const pairs = md % 3 === 0 ? [[0, 1], [2, 3]] : md % 3 === 1 ? [[0, 2], [1, 3]] : [[0, 3], [1, 2]];

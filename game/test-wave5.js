@@ -294,6 +294,9 @@ function reader(answer) {
     check('#4 every coin pack carries the not-open-yet mark', rows.length === 3 && rows.every(r => /class="badge soon"/.test(r)));
     check('#4 the shop shows no price in money while nothing can be paid', !/[$\u20a6\u20ac\u00a3]\s?\d/.test(panel), (panel.match(/[$\u20a6\u20ac\u00a3]\s?\d+(\.\d+)?/g) || []).join(' '));
     check('#4 the mark is styled (it must not look like a gold OWNED badge)', /\.badge\.soon\s*\{[^}]*(background|border)[^}]*\}/.test(fs.readFileSync('./style.css', 'utf8')));
+    const hudCss = fs.readFileSync('./style.css', 'utf8');
+    check('stability: the match score uses tabular numerals', /\.scorehud \.score\s*\{[^}]*font-variant-numeric:\s*tabular-nums/.test(hudCss));
+    check('stability: the match clock uses tabular numerals and a fixed ch width', /\.scorehud \.clock\s*\{[^}]*font-variant-numeric:\s*tabular-nums[^}]*min-width:\s*\d+ch/.test(hudCss));
     // a save that already took free coins keeps them: nothing is taken away from a player (CLAUDE.md, losses never deduct)
     const rich = career(); rich.run('S.nl = 3260; save()'); rich.show('shopScreen');
     check('#4 coins a save already holds are left alone', rich.run('S.nl') === 3260 && rich.run('JSON.parse(localStorage.getItem(SAVE_KEY)).nl') === 3260);
@@ -1082,6 +1085,27 @@ function reader(answer) {
       check('sign-in never restores a cloud save during a live match', confirmations===0 && p.run('S.name === "Local player" && !!S.mdLock'));
 
     }
+  }
+
+  /* round 1 (docs/DESIGN-ROUND-1.md): motion, legibility. Static checks on the shipped text. */
+  {
+    const css = fs.readFileSync('./style.css', 'utf8'), app = fs.readFileSync('./app.js', 'utf8');
+    // 1A: the OS setting and the in-game switch both stop every CSS animation
+    check('1A: the OS reduced-motion setting stops every animation', /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*[^{]*\{[^}]*animation:\s*none/.test(css));
+    check('1A: the in-game Reduce motion switch stops every animation', /html\.rm\s+\*[^{]*\{[^}]*animation:\s*none/.test(css));
+    check('1A: the switch is on the settings screen', /id="tgmotion"/.test(app));
+    check('1A: the saved switch is applied at start-up', /documentElement\.classList\.toggle\("rm",\s*!!getSet\(\)\.reduceMotion\)/.test(app));
+    // 1B: no text is set below 0.75rem
+    const small = [...css.matchAll(/font-size:\s*(\.\d+|\d+\.\d+)rem/g)].map(m => +m[1]).filter(v => v < 0.75);
+    check('1B: no font-size below 0.75rem in style.css', small.length === 0, small.length + ' declarations below 0.75rem');
+    // 1C: enough commentary variety for saves, misses and goals, and no dash in the pools (house style)
+    const pool = app.match(/const COMMENT = (\{[\s\S]*?\n\});/), C = pool ? vm.runInNewContext('(' + pool[1] + ')') : {};
+    check('1C: saves, misses and goals each have at least five lines', ['save', 'miss', 'goalUs', 'goalOpp'].every(k => (C[k] || []).length >= 5), ['save', 'miss', 'goalUs', 'goalOpp'].map(k => k + ' ' + (C[k] || []).length).join(', '));
+    check('1C: the commentary pools use no em or en dash', !!pool && !/[\u2013\u2014]/.test(pool[1]));
+    // 2: canvas motion. Reduce motion shows the still outcome card and the still replay frame (docs/DESIGN-ROUND-1.md)
+    check('2: one reduced-motion check reads the in-game switch and the OS setting', /function flReduceMotion\(\)[\s\S]{0,220}classList\.contains\("rm"\)[\s\S]{0,220}prefers-reduced-motion/.test(app));
+    check('2: the 3D cutscene jumps to its last frame, the outcome card, when motion is reduced', /f = flReduceMotion\(\) \? TOTAL : /.test(app));
+    check('2: the goal replay holds its still last frame when motion is reduced', /const t = flReduceMotion\(\) \? 1 : Math\.min\(1, R\.t \/ R\.dur\)/.test(app) && /t >= 1 && flReduceMotion\(\)/.test(app));
   }
 
   console.log('\n' + '-'.repeat(58));

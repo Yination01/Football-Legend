@@ -1,5 +1,5 @@
 "use strict";
-// ============ FOOTBALL LEGEND — MASTER LEAGUE (v2) ============
+// ============ FOOTBALL LEGEND, MASTER LEAGUE (v2) ============
 // Separate career save. Same honest engine. Manager decisions, never rigged.
 const ML_KEY = "footballLegendML_v1";
 let M = null;
@@ -27,9 +27,9 @@ function mlStyleOf(club) {
   return ids[E.hashSeed((M ? M.seed : "") + ":style:" + club.name) % 4];
 }
 function mlStyleDuel(mine, theirs) {
-  if (ML_STYLES[mine].beats === theirs) return { you: 1, opp: 0, txt: ML_STYLES[mine].label + " counters " + ML_STYLES[theirs].label + " \u2014 you +1.0 str" };
-  if (ML_STYLES[theirs].beats === mine) return { you: 0, opp: 1, txt: ML_STYLES[theirs].label + " counters " + ML_STYLES[mine].label + " \u2014 them +1.0 str" };
-  return { you: 0, opp: 0, txt: "Neutral \u2014 no bonus" };
+  if (ML_STYLES[mine].beats === theirs) return { you: 1, opp: 0, txt: ML_STYLES[mine].label + " counters " + ML_STYLES[theirs].label + ", you +1.0 str" };
+  if (ML_STYLES[theirs].beats === mine) return { you: 0, opp: 1, txt: ML_STYLES[theirs].label + " counters " + ML_STYLES[mine].label + ", them +1.0 str" };
+  return { you: 0, opp: 0, txt: "Neutral, no bonus" };
 }
 
 // ---------- AI manager accounts (honest: always labelled AI) ----------
@@ -64,7 +64,7 @@ const ML_CARDS = {
   bigtime:   { label: "BIG TIME",  skills: 3, cls: "cardbig",   boost: 4, desc: "+4 OVR in cup ties, vs top-3 clubs & final 3 MDs", lc: 40 },
   legendary: { label: "LEGENDARY", skills: 4, cls: "cardleg",   boost: 3, desc: "+3 OVR always \u00b7 never ages down \u00b7 form never negative", lc: 80 }
 };
-// Skills are position-gated via Engine.skillsFor(rpos). GKs get Reflexes/Penalty Saver/etc — never Outside Curler.
+// Skills are position-gated via Engine.skillsFor(rpos). GKs get Reflexes/Penalty Saver/etc, never Outside Curler.
 function mlGiveSkills(p, rng) { // skill count follows card tier
   const n = p.cardId ? ML_CARDS[p.cardId].skills : 0;
   const rpos = mlRpos(p);
@@ -84,7 +84,7 @@ function mlCardChip(p) { // unmistakable tier visuals
   const c = ML_CARDS[id] || ML_CARDS.standard;
   return ` <span class="cardchip ${c.cls}">${c.label}</span>`;
 }
-function mlCardBoost(p, ctx) { // ctx: { attacking, big } — honest, deterministic
+function mlCardBoost(p, ctx) { // ctx: { attacking, big }, honest, deterministic
   if (!p.cardId) return 0;
   if (p.cardId === "trending") return 2;
   if (p.cardId === "legendary") return 3;
@@ -247,7 +247,7 @@ function mlNewSave(region, clubName, seedOpt) {
   const galaxy = E.makeGalaxy(seed);
   const leagueIdx = E.leagueForRegion(region);
   const world = { tier: 0, clubs: galaxy.leagues[leagueIdx].clubs, fixtures: galaxy.leagues[leagueIdx].fixtures, h2h: {} };
-  // your club takes the weakest slot and becomes YOURS: name, colors, identity — forever
+  // your club takes the weakest slot and becomes YOURS: name, colors, identity, forever
   let clubIdx = 0; let weakest = 1e9;
   world.clubs.forEach((c, i) => { if (c.str < weakest) { weakest = c.str; clubIdx = i; } });
   const shortName = (clubName.replace(/[^A-Za-z]/g, "") || "LEG").slice(0, 3).toUpperCase();
@@ -263,7 +263,7 @@ function mlNewSave(region, clubName, seedOpt) {
   for (const p of M.squad) { p.form = 0; p.cardId = null; p.skills = []; }
   mlAutoXI();
   M.clubName = clubName; M.clubShort = shortName; M.trophies = []; M.style = "possession"; M.scouted = []; M.evDone = "";
-  mlNews("\ud83c\udff3\ufe0f " + clubName + " is founded! Your club, your dynasty \u2014 build it season by season. Budget: " + fmtM(M.budget));
+  mlNews("\ud83c\udff3\ufe0f " + clubName + " is founded! Your club, your dynasty, build it season by season. Budget: " + fmtM(M.budget));
   mlSave();
 }
 function mlClub() { return M.world.clubs[M.clubIdx]; }
@@ -367,7 +367,7 @@ function mlBucketCount(bucket, excludeId) {
 function mlCanRemove(p) { // selling/converting cannot leave the squad unable to field a legal XI
   const need = ML_FORMS[M.formation];
   const min = { GK: Math.max(1, need.GK), DF: need.DF, MF: need.MF, FW: need.FW };
-  if (mlBucketCount(p.pos, p.id) < min[p.pos]) return "Can't remove your last " + p.pos + "s — a legal XI needs " + min[p.pos] + "+";
+  if (mlBucketCount(p.pos, p.id) < min[p.pos]) return "Can't remove your last " + p.pos + "s, a legal XI needs " + min[p.pos] + "+";
   if (M.squad.length <= 15) return "Squad too small (min 15)";
   return null;
 }
@@ -377,7 +377,7 @@ function mlTeamStr(minPlayed, ctx) {
   if (!ps.length) return 40;
   const fatigue = minPlayed ? 25 * (minPlayed / 90) : 0;
   const avg = ps.reduce((s, p) => s + effOvr(p, p.fit - fatigue, ctx), 0) / ps.length;
-  // depth bonus: every good signing counts — best 5 non-XI players add up to +2.5
+  // depth bonus: every good signing counts, best 5 non-XI players add up to +2.5
   const bench = M.squad.filter(p => !M.xi.includes(p.id)).sort((a, b) => b.ovr - a.ovr).slice(0, 5);
   let depth = 0;
   for (const b of bench) depth += Math.max(0, Math.min(0.5, (b.ovr - (avg - 8)) * 0.05));
@@ -476,12 +476,12 @@ function mlWelcomeScreen() {
   }, 0);
   return `<div class="screen">${mlTopbar()}
     <div class="panel center"><h1>\ud83d\udc51 Welcome Gift</h1>
-      <p class="sub">Every manager starts with a star. Pick <b>ONE</b> Legendary player \u2014 free, forever.</p></div>
+      <p class="sub">Every manager starts with a star. Pick <b>ONE</b> Legendary player, free, forever.</p></div>
     ${legends.map((p, i) => `<div class="panel" style="cursor:pointer">
       <div class="kv"><span><b>${mlRpos(p)}</b> ${p.name}${mlCardChip(p)}<br>
         <span class="sub">age ${p.age} \u00b7 OVR ${p.ovr} \u00b7 \ud83c\udfaf ${p.skills.join(", ")}</span></span>
         <button class="btn gold" data-wleg="${i}">TAKE</button></div></div>`).join("")}
-    <p class="sub center">Choose carefully \u2014 the other three walk away.</p></div>`;
+    <p class="sub center">Choose carefully, the other three walk away.</p></div>`;
 }
 function mlCampScreen() {
   const picks = M.campSel || [];
@@ -573,7 +573,7 @@ function mlHome() {
         <h2>\ud83c\udfc5 Awards Gala \u00b7 Season ${M.review.season}</h2>
         ${M.review.gala.mvp ? `<div class="kv"><span>\ud83e\uddc1 Player of the Season</span><b>${M.review.gala.mvp.name} <span class="sub">${M.review.gala.mvp.pos} \u00b7 OVR ${M.review.gala.mvp.ovr} \u00b7 ${M.review.gala.mvp.goals}G ${M.review.gala.mvp.assists}A \u00b7 score ${M.review.gala.mvp.score}</span></b></div>` : ""}
         ${M.review.gala.boot ? `<div class="kv"><span>\ud83d\udc5f Club Golden Boot</span><b>${M.review.gala.boot.name} \u00b7 ${M.review.gala.boot.goals} goals <span class="sub">${M.review.gala.boot.assists} assists</span></b></div>` : ""}
-        ${M.review.gala.manager ? `<div class="kv"><span>\ud83c\udf96 Manager of the Season</span><b>${M.review.gala.manager.club} <span class="sub">${M.review.gala.manager.points} pts${M.review.gala.manager.mine ? " \u2014 that's you!" : ""}</span></b></div>` : ""}
+        ${M.review.gala.manager ? `<div class="kv"><span>\ud83c\udf96 Manager of the Season</span><b>${M.review.gala.manager.club} <span class="sub">${M.review.gala.manager.points} pts${M.review.gala.manager.mine ? ", that's you!" : ""}</span></b></div>` : ""}
         <div class="kv"><span>\ud83c\udf1f Man of the Match awards</span><b>${M.review.gala.motm}${M.review.gala.topMotm ? ` <span class="sub">best: ${M.review.gala.topMotm.name} (${M.review.topMotm ? "" : ""}${M.review.gala.topMotm.score.toFixed(2)})</span>` : ""}</b></div>
         <p class="sub" style="margin:6px 0 2px"><b>Best XI</b> (tracked contributions + OVR):</p>
         <p class="sub">${M.review.gala.bestXI.map(p => `${p.pos} ${p.name} (${p.ovr})`).join(" \u00b7 ")}</p>
@@ -611,7 +611,7 @@ function mlCreate() {
   return `<div class="screen">
     <div class="topbar"><div class="logo"><span class="brand1">MASTER</span> <span class="legend">LEAGUE</span></div></div>
     <div class="panel center"><h1>Found Your Club</h1>
-      <p class="sub" style="margin:8px 0">One club. One save. Forever \u2014 just like eFootball. You start small and build a dynasty: squad, trophies and history all carry season to season.</p></div>
+      <p class="sub" style="margin:8px 0">One club. One save. Forever, just like eFootball. You start small and build a dynasty: squad, trophies and history all carry season to season.</p></div>
     <div class="panel">
       <h2>Club name</h2>
       <input type="text" id="clubname" placeholder="Legend FC" value="Legend FC"/>
@@ -781,9 +781,9 @@ function mlTrainScreen(pid) {
     // Single card use
     document.querySelectorAll("[data-use]").forEach(b => b.onclick = () => {
       const tier = b.dataset.use;
-      if (M.trainers[tier] <= 0) { toast("None left — win matches or buy in Card Draws"); return; }
+      if (M.trainers[tier] <= 0) { toast("None left, win matches or buy in Card Draws"); return; }
       if (p.ovr >= p.pot) { toast("At full potential"); return; }
-      if (mlCapLeft("trainers") <= 0) { toast("\u26a0\ufe0f Matchday trainer cap reached (" + E.ECON.MD_TRAINER_CAP + "/matchday) \u2014 capped on purpose to protect the fitness economy."); return; }
+      if (mlCapLeft("trainers") <= 0) { toast("\u26a0\ufe0f Matchday trainer cap reached (" + E.ECON.MD_TRAINER_CAP + "/matchday), capped on purpose to protect the fitness economy."); return; }
       mlCapUse("trainers");
       M.trainers[tier]--;
       p.exp = (p.exp || 0) + ML_TRAINERS[tier].exp;
@@ -863,7 +863,7 @@ function mlTrainScreen(pid) {
     <div class="panel">
       <h2>💪 Training: ${p.name}</h2>
       <div class="kv"><span>${mlRpos(p)} · age ${p.age}${p.card ? " · " + p.card : ""}</span><b>OVR ${p.ovr}${p.pot > p.ovr ? " / " + p.pot + " potential" : " (MAX)"}</b></div>
-      ${maxed ? '<p class="sub">At full potential — trainers would be wasted.</p>' : `
+      ${maxed ? '<p class="sub">At full potential, trainers would be wasted.</p>' : `
       <div class="mombar progress" style="margin:8px 0"><div class="momfill" style="width:${pct}%"></div></div>
       <p class="sub center">${p.exp || 0} / ${need} EXP to OVR ${p.ovr + 1}</p>
       <div class="optrow" style="margin:8px 0;gap:8px">
@@ -885,10 +885,10 @@ function mlTrainScreen(pid) {
 // beats / losesTo are read straight off ML_STYLES; the duel bonus is the same +1.0 str the
 // engine bakes into mlPreview odds. Nothing hidden, nothing rigged.
 function mlCounterDuel(mine, theirs) {
-  if (!ML_STYLES[mine] || !ML_STYLES[theirs]) return { v: 0, cls: "cn", txt: "Unknown styles \u2014 neutral" };
-  if (ML_STYLES[mine].beats === theirs) return { v: 1, cls: "cw", txt: ML_STYLES[mine].short + " counters " + ML_STYLES[theirs].short + " \u2014 you +1.0" };
-  if (ML_STYLES[theirs].beats === mine) return { v: -1, cls: "cl", txt: ML_STYLES[theirs].short + " counters " + ML_STYLES[mine].short + " \u2014 them +1.0" };
-  return { v: 0, cls: "cn", txt: "Neutral \u2014 no bonus either way" };
+  if (!ML_STYLES[mine] || !ML_STYLES[theirs]) return { v: 0, cls: "cn", txt: "Unknown styles, neutral" };
+  if (ML_STYLES[mine].beats === theirs) return { v: 1, cls: "cw", txt: ML_STYLES[mine].short + " counters " + ML_STYLES[theirs].short + ", you +1.0" };
+  if (ML_STYLES[theirs].beats === mine) return { v: -1, cls: "cl", txt: ML_STYLES[theirs].short + " counters " + ML_STYLES[mine].short + ", them +1.0" };
+  return { v: 0, cls: "cn", txt: "Neutral, no bonus either way" };
 }
 function mlCounterMatrixHTML() {
   const ids = Object.keys(ML_STYLES);
@@ -943,10 +943,10 @@ function mlTacticsScreen() {
     <div class="panel"><h2>Playing Style</h2>
       <div class="optrow">${Object.entries(ML_STYLES).map(([id, st]) =>
         `<div class="opt ${(M.style || "possession") === id ? "sel" : ""}" data-styl="${id}" style="flex:1 1 45%">${st.label}<br><span class="sub">beats ${ML_STYLES[st.beats].label} · loses to ${ML_STYLES[st.losesTo].label}</span></div>`).join("")}</div>
-      <p class="sub">One pick, honest numbers: counter their style for <b>+1.0 str</b> (baked into the shown odds). Opponents’ styles are hidden until you’ve played them — or scout on the match preview.</p></div>
+      <p class="sub">One pick, honest numbers: counter their style for <b>+1.0 str</b> (baked into the shown odds). Opponents’ styles are hidden until you’ve played them, or scout on the match preview.</p></div>
         <div class="panel"><h2>♻️ Tactical Counter Matrix</h2>
       ${mlCounterMatrixHTML()}
-      <p class="sub">Your row (★) against their column. <b>+1</b> = you get +1.0 effective strength, <b>−1</b> = they do, <b>0</b> = neutral. Every duel resolves through the honest engine — these are the exact numbers applied at kickoff.</p>
+      <p class="sub">Your row (★) against their column. <b>+1</b> = you get +1.0 effective strength, <b>−1</b> = they do, <b>0</b> = neutral. Every duel resolves through the honest engine, these are the exact numbers applied at kickoff.</p>
     </div>
 ${mlNav()}</div>`;
 }
@@ -962,7 +962,7 @@ function mlMarketPool() {
   for (let i = 0; i < 6; i++) {
     const bucket = ["GK", "DF", "DF", "MF", "MF", "FW"][i];
     const p = mlGenPlayer(rng, M.region, bucket, 66 + Math.floor(rng() * 12), id => mlSquadNames(id).concat(pool.map(q => q.name)));
-    if (rng() < 0.35) { // special cards appear in the market too — LC-priced
+    if (rng() < 0.35) { // special cards appear in the market too, LC-priced
       const roll = rng();
       const cardId = roll < 0.08 ? "legendary" : roll < 0.38 ? "bigtime" : roll < 0.72 ? "showtime" : "trending";
       mlApplySpecialTier(p, cardId, rng);
@@ -999,7 +999,7 @@ function mlMarketScreen() {
       const costStr = p.lcPrice ? (p.lcPrice + " LC") : fmtM(price);
 
       if (p.lcPrice) {
-        if ((M.lc || 0) < p.lcPrice) { toast("Special cards cost LC — not enough LC"); return; }
+        if ((M.lc || 0) < p.lcPrice) { toast("Special cards cost LC, not enough LC"); return; }
       } else {
         if (M.budget < price) { toast("Not enough GP budget"); return; }
       }
@@ -1116,7 +1116,7 @@ function mlDossierHTML() {
   if (M._dossier == null) return "";
   const d = mlDossierData(M._dossier);
   if (!d) return "";
-  const gated = (need, body) => d.tier >= need ? body : `<p class="sub">\ud83d\udd0e Locked \u2014 scouting tier ${need} needed (Club \u2192 Staff). Your tier: <b>${d.tier}</b>.</p>`;
+  const gated = (need, body) => d.tier >= need ? body : `<p class="sub">\ud83d\udd0e Locked, scouting tier ${need} needed (Club \u2192 Staff). Your tier: <b>${d.tier}</b>.</p>`;
   return `<div class="pausemodal" id="mldossier">
     <div class="pausecard">
       <div class="decision-head">\ud83d\udccb ${d.name}${d.mine ? " (YOU)" : ""}</div>
@@ -1125,11 +1125,11 @@ function mlDossierHTML() {
       ${d.pts != null ? `<div class="kv"><span>Record</span><b>${d.pts} pts \u00b7 ${d.gf}-${d.ga} goals</b></div>` : ""}
       ${gated(1, `<div class="kv"><span>Playing style</span><b>${d.style}</b></div>`)}
       ${gated(2, `<div class="kv"><span>Manager</span><b>${d.manager || "unknown"}</b></div>
-        <div class="kv"><span>Recent form</span><b>${d.form.map(f => f.res).join(" ") || "\u2014"} <span class="sub">${d.form.map(f => f.my + "-" + f.op).join(", ")}</span></b></div>`)}
+        <div class="kv"><span>Recent form</span><b>${d.form.map(f => f.res).join(" ") || "-"} <span class="sub">${d.form.map(f => f.my + "-" + f.op).join(", ")}</span></b></div>`)}
       ${gated(3, `<div class="kv"><span>Budget tier</span><b>${d.band}</b></div>
         <div class="kv"><span>Head-to-head vs you</span><b>${d.h2h.n ? d.h2h.w + "W " + d.h2h.d + "D " + d.h2h.l + "L" : "never met"}</b></div>`)}
-      ${gated(4, d.stars ? `<div class="kv"><span>\ud83c\udf1f Star players</span><b>${d.stars.map(p => p.name + " (" + p.pos + " " + p.ovr + ", " + p.goals + "G)").join(" \u00b7 ") || "\u2014"}</b></div>`
-        : `<p class="sub">\ud83c\udf1f Star players: the engine models AI clubs by squad strength only \u2014 there are no player names to report, so we say so instead of inventing them.</p>`)}
+      ${gated(4, d.stars ? `<div class="kv"><span>\ud83c\udf1f Star players</span><b>${d.stars.map(p => p.name + " (" + p.pos + " " + p.ovr + ", " + p.goals + "G)").join(" \u00b7 ") || "-"}</b></div>`
+        : `<p class="sub">\ud83c\udf1f Star players: the engine models AI clubs by squad strength only, there are no player names to report, so we say so instead of inventing them.</p>`)}
       ${d.tier >= 5 ? `<div class="kv"><span>\ud83c\udfc6 Honours</span><b>${d.mine ? ((M.trophies || []).length ? M.trophies.map(t => "S" + t.s + " " + t.t).join(" \u00b7 ") : "none yet") : "not tracked for AI clubs"}</b></div>` : ""}
       <button class="btn" id="mldossierx">CLOSE</button>
     </div>
@@ -1152,11 +1152,11 @@ function mlInfraScreen() {
     document.querySelectorAll("[data-infra]").forEach(b => b.onclick = () => {
       const tree = b.dataset.infra, cost = E.ECON.infraCost(tree, mlInfraLvl(tree));
       if (!cost) return;
-      if (M.budget < cost.gp) { toast("Not enough GP \u2014 enjoy the gate receipts"); return; }
+      if (M.budget < cost.gp) { toast("Not enough GP, enjoy the gate receipts"); return; }
       if ((M.lc || 0) < cost.lc) { toast("Not enough LC"); return; }
       mlEco(-cost.gp, -cost.lc, "Club upgrades");
       M.infra[tree] = cost.next;
-      mlNews("\ud83c\udfe2 " + E.ECON.INFRA[tree].label + " upgraded to LV " + cost.next + " \u2014 " + E.ECON.INFRA[tree].effect(cost.next) + ".");
+      mlNews("\ud83c\udfe2 " + E.ECON.INFRA[tree].label + " upgraded to LV " + cost.next + ", " + E.ECON.INFRA[tree].effect(cost.next) + ".");
       mlSave(); toast(E.ECON.INFRA[tree].label + " \u2192 LV " + cost.next);
       render(mlInfraScreen);
     });
@@ -1167,7 +1167,7 @@ function mlInfraScreen() {
     return `<div class="panel">
       <h2>${def.ico} ${def.label} <span class="badge">LV ${lvl}/${E.ECON.INFRA_MAX}</span></h2>
       <p class="sub" style="margin:0 0 6px">${def.desc}</p>
-      <div class="kv"><span>Effect now</span><b>${lvl ? def.effect(lvl) : "\u2014 (no upgrade yet)"}</b></div>
+      <div class="kv"><span>Effect now</span><b>${lvl ? def.effect(lvl) : "- (no upgrade yet)"}</b></div>
       ${cost ? `<div class="kv"><span>Next level (LV ${cost.next})</span><b>${def.effect(cost.next)}</b></div>
         <button class="btn ${cost.lc ? "gold" : ""}" data-infra="${tree}">UPGRADE \u00b7 ${fmtM(cost.gp)}${cost.lc ? " + " + cost.lc + " LC" : ""}</button>`
         : `<p class="sub">Fully upgraded \u2705</p>`}
@@ -1175,7 +1175,7 @@ function mlInfraScreen() {
   }).join("");
   return `<div class="screen">${mlTopbar()}
     <div class="panel"><h2>\ud83c\udfe2 Club Infrastructure Hub</h2>
-      <p class="sub">Four trees, five levels each. Every line of effect text is the exact number the engine applies \u2014 gate multiplier, training XP, fitness drain, recovery, youth intake and trainer luck. Upgrades are bought with GP (gate receipts) and LC (objectives, awards, milestones).</p>
+      <p class="sub">Four trees, five levels each. Every line of effect text is the exact number the engine applies, gate multiplier, training XP, fitness drain, recovery, youth intake and trainer luck. Upgrades are bought with GP (gate receipts) and LC (objectives, awards, milestones).</p>
       <div class="kv"><span>Gate multiplier now</span><b>\u00d7${gateNow.toFixed(2)}</b></div>
       <div class="kv"><span>Training speed</span><b>\u00d7${E.TRAIN.coachMul(mlInfraCoach()).toFixed(2)} XP</b></div>
       <div class="kv"><span>Scouting tier</span><b>${mlInfraScout()} <span class="sub">(unlocks club dossier depth)</span></b></div>
@@ -1229,12 +1229,12 @@ function mlPacksScreen() {
       const PACKDEF = E.ECON.PACKS[kind];
       if (!PACKDEF) return;
       if (M.squad.length >= 26) { toast("Squad full"); return; }
-      if (mlCapLeft("packs") <= 0) { toast("\u26a0\ufe0f Matchday draw cap reached (" + E.ECON.MD_PACK_CAP + "/matchday) \u2014 advance the calendar with a match."); return; } // #16
+      if (mlCapLeft("packs") <= 0) { toast("\u26a0\ufe0f Matchday draw cap reached (" + E.ECON.MD_PACK_CAP + "/matchday), advance the calendar with a match."); return; } // #16
       if (PACKDEF.currency === "gp") {
         if (M.budget < PACKDEF.price) { toast("Not enough GP budget"); return; }
         mlEco(-PACKDEF.price, 0, "Card draws");
       } else {
-        if ((M.lc || 0) < PACKDEF.price) { toast("Not enough LC \u2014 earn it from cups, trophies & big performances"); return; }
+        if ((M.lc || 0) < PACKDEF.price) { toast("Not enough LC, earn it from cups, trophies & big performances"); return; }
         mlEco(0, -PACKDEF.price, "Card draws");
       }
       mlCapUse("packs");
@@ -1261,13 +1261,13 @@ function mlPacksScreen() {
         const p2 = E.ECON.PACKS[k];
         const rg = E.ECON.packOvrRange(k);
         const odds = p2.table.map(r => (r.cardId ? (ML_CARDS[r.cardId] ? ML_CARDS[r.cardId].label : r.cardId.toUpperCase()) : "STANDARD") + " " + r.pct + "%").join(" \u00b7 ");
-        return `<div class="kv"><span><b>${p2.label}</b><br><span class="sub">OVR ${rg[0]}\u2013${rg[1]} \u00b7 ${odds}${k === "std" ? " \u00b7 no skills" : ""}</span></span>
+        return `<div class="kv"><span><b>${p2.label}</b><br><span class="sub">OVR ${rg[0]}-${rg[1]} \u00b7 ${odds}${k === "std" ? " \u00b7 no skills" : ""}</span></span>
           <button class="btn ${p2.currency === "lc" ? "gold" : "secondary"}" data-pack="${k}">${p2.currency === "gp" ? p2.price + ".0M GP" : p2.price + " LC"}</button></div>`;
       }).join("")}
-      <p class="sub">\ud83e\ude99 LC comes from cup runs, trophies, top-3 finishes, star performances and daily logins \u2014 or Become a Legend awards.</p>
+      <p class="sub">\ud83e\ude99 LC comes from cup runs, trophies, top-3 finishes, star performances and daily logins, or Become a Legend awards.</p>
     </div>
     <div class="panel"><h2>💪 Trainer Cards</h2>
-      <p class="sub">EXP material — apply to any player from the Squad screen. You have: 🥉${M.trainers.bronze} 🥈${M.trainers.silver} 🥇${M.trainers.gold}</p>
+      <p class="sub">EXP material, apply to any player from the Squad screen. You have: 🥉${M.trainers.bronze} 🥈${M.trainers.silver} 🥇${M.trainers.gold}</p>
       ${Object.entries(ML_TRAINERS).map(([id, t]) =>
         `<div class="kv"><span>${t.label}<br><span class="sub">+${t.exp} EXP</span></span>
          <button class="btn ${id === "gold" ? "gold" : "secondary"}" data-buytr="${id}">${t.price.toFixed(1)}M</button></div>`).join("")}
@@ -1318,7 +1318,7 @@ function mlTableScreen() {
           return `<tr class="${isMe ? "you" : ""}"><td>${i + 1}</td><td>${c.name}</td><td>${r.P}</td><td>${r.GD > 0 ? "+" : ""}${r.GD}</td><td><b>${r.Pts}</b></td></tr>`;
         }).join("") + `</table><p class="sub" style="margin-top:6px">Top two advance \u00b7 group matches ${M.ct.gPlayed}/6 played \u00b7 CT nights follow league MDs ${ML_CT_NIGHTS.join(", ")}.</p>`
       : M.ct.done ? `<p class="sub">${M.ct.champion ? E.ctClub(M.galaxy, M.ct.champion).name + " won the trophy." : "Tournament complete."}</p>`
-      : `<p class="sub">Knockout stage \u00b7 ${E.CT_ROUNDS[M.ct.koRound]} ${M.ct.alive ? "\u2014 you're still in it!" : "\u2014 you're out."}</p>`}
+      : `<p class="sub">Knockout stage \u00b7 ${E.CT_ROUNDS[M.ct.koRound]} ${M.ct.alive ? "- you're still in it!" : "- you're out."}</p>`}
     </div>`;
   })() : "";
   return `<div class="screen">${mlTopbar()}
@@ -1469,7 +1469,7 @@ function mlBenchScreen() {
     document.querySelectorAll("[data-btog]").forEach(el => el.onclick = () => {
       const id = +el.dataset.btog;
       if (M.bench.includes(id)) M.bench = M.bench.filter(x => x !== id);
-      else if (M.bench.length >= 10) { toast("Bench is full (10) — remove someone first."); return; }
+      else if (M.bench.length >= 10) { toast("Bench is full (10), remove someone first."); return; }
       else M.bench.push(id);
       mlSave(); render(mlBenchScreen);
     });
@@ -1532,7 +1532,7 @@ function mlPreview() {
   const duel = mlStyleDuel(M.style || "possession", oppStyle);
   const scouted = (M.scouted || []).includes(oppClub.name);
   const big = mlBigMatch(fx);
-  const myEff = mlEffClub(null, { big }); // BIG TIME cards fire in big matches — included in shown odds
+  const myEff = mlEffClub(null, { big }); // BIG TIME cards fire in big matches, included in shown odds
   myEff.str = Math.round((myEff.str + duel.you) * 10) / 10;
   const oppEff = Object.assign({}, oppClub, { str: oppClub.str + duel.opp });
   const Hc = meHome ? myEff : oppEff;
@@ -1559,7 +1559,7 @@ function mlPreview() {
         <div class="vsx">VS</div>
         <div class="vsteam"><div class="tname">${fx.ct ? (meHome ? oppClub.name : mlClub().name) : M.world.clubs[fx.away].name}</div><div class="sub">str ${(meHome ? oppEff : myEff).str}</div></div>
       </div>
-      <p class="sub center" style="margin-bottom:4px">Win probability (true engine odds \u2014 never rigged)</p>
+      <p class="sub center" style="margin-bottom:4px">Win probability (true engine odds, never rigged)</p>
       <div class="probbar"><div class="pb-h" style="flex:${probs.home}">${probs.home}%</div>
         <div class="pb-d" style="flex:${probs.draw}">${probs.draw}%</div>
         <div class="pb-a" style="flex:${probs.away}">${probs.away}%</div></div>
@@ -1572,7 +1572,7 @@ function mlPreview() {
       ${big ? `<div class="kv"><span>\ud83d\udd25 Big match</span><b class="sub">BIG TIME cards active${mlXIPlayers().some(p => p.cardId === "bigtime") ? " (+4 for yours!)" : ""}</b></div>` : ""}
       <div class="kv"><span>\ud83d\udd01 Subs allowed</span><b>${mlSubsAllowed(fx)}${!fx.ct && !fx.cup && mlSubsAllowed(fx) === 6 ? " <span class='sub'>(league rule)</span>" : fx.ct ? " <span class='sub'>(continental rule)</span>" : ""}</b></div>
       <div class="kv"><span>\ud83e\ude91 Bench</span><b>${mlBench().length}/10 picked</b></div>
-      <p class="sub">Strength = XI (form, fitness, cards) + depth bonus + captaincy + mentality + style duel. Same number the engine uses \u2014 tweak tactics and watch the odds move.</p>
+      <p class="sub">Strength = XI (form, fitness, cards) + depth bonus + captaincy + mentality + style duel. Same number the engine uses, tweak tactics and watch the odds move.</p>
       <button class="btn secondary" id="mlbench">\ud83e\ude91 PICK BENCH (10)</button>
       <button class="btn secondary" id="mltweak">\ud83d\udccb ADJUST TACTICS / XI</button>
       <button class="btn" id="mlkick">KICK OFF \u26bd</button>
@@ -1753,7 +1753,7 @@ function mlMatchScreen(fx, displayedProbs) {
       if (window.Snd) { if (ev.type === "goal") { mine ? Snd.goalUs() : Snd.goalThem(); } else if (ev.type === "save") Snd.save(); else if (ev.type === "setpiece") Snd.chance(); }
       if (ev.type === "goal") addTick(ev.min, `<b>${mine ? "\u26bd GOAL " + mlClub().short + "!" : "\u26a0 Goal " + (meHome ? Ac.short : Hc.short)}</b> ${ev.score[0]}-${ev.score[1]}${ev.via ? " (" + ev.via + ")" : ""}`, mine ? "you" : "goal");
       else if (ev.type === "save") addTick(ev.min, mine ? "Our effort is saved!" : "Big save by our keeper!", "");
-      else if (ev.type === "miss") addTick(ev.min, mine ? "We go close \u2014 just wide!" : "They miss the target. Let off.", "");
+      else if (ev.type === "miss") addTick(ev.min, mine ? "We go close, just wide!" : "They miss the target. Let off.", "");
       else if (ev.type === "card") addTick(ev.min, "\ud83d\udfe8 Booking.", "");
       else if (ev.type === "setpiece") addTick(ev.min, (mine ? "We win" : "They win") + (ev.pen ? " a PENALTY!" : " a free kick in range..."), mine ? "you" : "goal");
     }
@@ -1764,7 +1764,7 @@ function mlMatchScreen(fx, displayedProbs) {
       const tired = mlXIPlayers().map(p => ({ p, cur: p.fit - 25 * (match.state.min / 90) }))
         .sort((a, b) => a.cur - b.cur).slice(0, 6);
       decEl.style.display = "block";
-      decEl.innerHTML = `<div class="scenline">${kind === "ht" ? "\ud83d\udde3 HALF-TIME TEAM TALK" : "\ud83d\udccb TACTICAL WINDOW \u2014 " + match.state.min + "'"} \u00b7 ${match.state.gH}-${match.state.gA}</div>
+      decEl.innerHTML = `<div class="scenline">${kind === "ht" ? "\ud83d\udde3 HALF-TIME TEAM TALK" : "\ud83d\udccb TACTICAL WINDOW, " + match.state.min + "'"} \u00b7 ${match.state.gH}-${match.state.gA}</div>
         <p class="sub" style="margin:4px 0">Mentality (honest str mods):</p>
         <div class="optrow">${Object.entries(ML_MENT).map(([id, m]) =>
           `<div class="opt line ${ment === id ? "sel" : ""}" data-wment="${id}" style="flex:1 1 45%">${m.label}</div>`).join("")}</div>
@@ -1912,7 +1912,7 @@ function mlMatchScreen(fx, displayedProbs) {
       if (isKO && r.level) { // #3: level after extra time -> honest shootout, no coin flip
         sol = E.penaltyShootout(Hc, Ac, { seed: E.hashSeed(seed + ":pens") });
         r.pens = true; r.penWinner = sol.winner; r.penScore = [sol.scoredH, sol.scoredA];
-        addTick(120, "\ud83e\udd85 Level after extra time \u2014 penalties it is.", "goal");
+        addTick(120, "\ud83e\udd85 Level after extra time, penalties it is.", "goal");
       }
       addTick(r.et ? 120 : 90, `<b>${r.et ? "END OF EXTRA TIME" : "FULL TIME"}.</b> ${Hc.short} ${r.gH} - ${r.gA} ${Ac.short}${sol ? ` \u00b7 pens ${sol.scoredH}-${sol.scoredA}` : ""}`, "goal");
       if (window.Snd) Snd.fulltime();
@@ -1951,7 +1951,7 @@ function mlMatchScreen(fx, displayedProbs) {
       scoreEl.textContent = match.state.gH + " - " + match.state.gA;
       momEl.style.width = (meHome ? match.state.momentum : 100 - match.state.momentum) + "%";
       const big = speed < 3 ? s.events.find(ev => ev.type === "goal" || ev.type === "save") : null;
-      if (big && !mlMomentActive) { // cinematic replay, then resume — BaL parity
+      if (big && !mlMomentActive) { // cinematic replay, then resume, BaL parity
         clearInterval(timer);
         for (const ev of s.events) { describe(ev); mlvEvent(ev); }
         mlPlayMoment(big, () => { if (s.done || match.state.done) endM(); else runClock(); });
@@ -1982,7 +1982,7 @@ function mlMatchScreen(fx, displayedProbs) {
     function mlPause() { // #1: manual pause -> the existing tactical window (clock really stops)
       if (over || match.state.done) return;
       clearInterval(timer); timer = null;
-      addTick(match.state.min, "\u23f8 Paused \u2014 clock stopped, tactical window open.", "");
+      addTick(match.state.min, "\u23f8 Paused, clock stopped, tactical window open.", "");
       showWindow("win");
     }
     const mlp = $("#mlpaus"); if (mlp) mlp.onclick = () => mlPause();
@@ -2057,14 +2057,14 @@ function mlFinish(fx, r, probs) {
     prize += res === "W" ? 0.8 : res === "D" ? 0.4 : 0.2; // continental gates pay more
     if (fx.ctStage === "group") {
       const gi = M.ct.myG;
-      const key = gi + ":" + fx.ctMD + ":" + fx.ctX + "v" + fx.ctY; // canonical — dedupes vs ctSimGroups
+      const key = gi + ":" + fx.ctMD + ":" + fx.ctX + "v" + fx.ctY; // canonical, dedupes vs ctSimGroups
       M.ct.gRes.push({ key, g: gi, h: fx.ctX, a: fx.ctY, gH: r.gH, gA: r.gA });
       M.ct.gPlayed++;
       // sim the other match of my group + all other groups for this CT matchday
       E.ctSimGroups(M.ct, M.galaxy, M.seed + ":s" + M.season, M.ct.gPlayed, true);
       if (M.ct.gPlayed >= 6) {
         E.ctAdvanceToKO(M.ct, M.galaxy, M.seed + ":s" + M.season);
-        mlNews(M.ct.alive ? "\ud83c\udf0d GROUP STAGE COMPLETE \u2014 you're in the QUARTER-FINALS! (+3 LC)" : "\ud83c\udf0d Group stage over \u2014 eliminated. The Trophy moves on without us.");
+        mlNews(M.ct.alive ? "\ud83c\udf0d GROUP STAGE COMPLETE, you're in the QUARTER-FINALS! (+3 LC)" : "\ud83c\udf0d Group stage over, eliminated. The Trophy moves on without us.");
         if (M.ct.alive) mlEco(0, 3, "Continental progress");
         else { // sim the rest of the tournament to a champion
           while (M.ct.ko.length > 1 && M.ct.koRound <= 2) {
@@ -2118,11 +2118,11 @@ function mlFinish(fx, r, probs) {
       <div class="panel center">
         <h1>${res === "W" ? "\ud83c\udf0d\ud83c\udf89 VICTORY" : res === "D" ? "\ud83e\udd1d DRAW" : "\ud83d\ude24 DEFEAT"}</h1>
         <h2>${meHome ? mlClub().short : fx.oppClub.short} ${r.gH} - ${r.gA} ${meHome ? fx.oppClub.short : mlClub().short}</h2>
-        ${pensTb ? `<p class="sub"><b>Decided on penalties ${r.penScore ? r.penScore.join("-") : ""}</b> \u2014 every kick was the engine's own conversion roll.</p>` : ""}
+        ${pensTb ? `<p class="sub"><b>Decided on penalties ${r.penScore ? r.penScore.join("-") : ""}</b>, every kick was the engine's own conversion roll.</p>` : ""}
         <p class="sub">\ud83c\udf0d Champions Trophy \u00b7 ${fx.ctStage === "group" ? "Group stage" : "Knockout"}</p>
         <div class="kv"><span>Continental gate profit</span><b style="color:var(--green)">+${fmtM(prize)}</b></div>
         <div class="kv"><span>Budget</span><b style="color:var(--gold)">${fmtM(M.budget)}</b></div>
-        <p class="sub">Pre-match odds ${probs.home}%/${probs.draw}%/${probs.away}% \u2014 honest engine, upsets included.</p>
+        <p class="sub">Pre-match odds ${probs.home}%/${probs.draw}%/${probs.away}%, honest engine, upsets included.</p>
         <button class="btn" onclick="render(mlHome)">CONTINUE \u2794</button>
       </div>
     </div>`);
@@ -2213,14 +2213,14 @@ function mlFinish(fx, r, probs) {
     <div class="panel center">
       <h1>${res === "W" ? "\ud83c\udf89 VICTORY" : res === "D" ? "\ud83e\udd1d DRAW" : "\ud83d\ude24 DEFEAT"}</h1>
       <h2>${M.world.clubs[fx.home].short} ${r.gH} - ${r.gA} ${M.world.clubs[fx.away].short}</h2>
-      ${pensTb ? `<p class="sub"><b>${fx.cup ? "Cup tie" : "Match"} decided on penalties ${r.penScore ? r.penScore.join("-") : ""}</b> \u2014 honest shootout, no coin flip.</p>` : ""}
+      ${pensTb ? `<p class="sub"><b>${fx.cup ? "Cup tie" : "Match"} decided on penalties ${r.penScore ? r.penScore.join("-") : ""}</b>, honest shootout, no coin flip.</p>` : ""}
       <div class="kv"><span>Matchday profit</span><b style="color:var(--green)">+${fmtM(prize)}</b></div>
       ${evGp ? `<div class="kv"><span>\ud83c\udfaf Events</span><b style="color:var(--green)">+${fmtM(evGp)}</b></div>` : ""}
       ${drops.length ? `<div class="kv"><span>\ud83c\udf81 Trainers</span><b style="color:var(--gold)">${drops.join(" + ")}</b></div>` : ""}
       ${(M.motmHistory && M.motmHistory.length && M.motmHistory[M.motmHistory.length - 1].md === M.matchday - 1) ? `<div class="kv"><span>\ud83c\udf1f Man of the match</span><b>${M.motmHistory[M.motmHistory.length - 1].name} <span class="sub">(${M.motmHistory[M.motmHistory.length - 1].score.toFixed(2)})</span></b></div>` : ""}
       <div class="kv"><span>Wages (${fmtM(wages)})</span><b style="color:var(--green)">covered by gate receipts \u2713</b></div>
       <div class="kv"><span>Budget</span><b style="color:var(--gold)">${fmtM(M.budget)}</b></div>
-      <p class="sub">Pre-match odds ${probs.home}%/${probs.draw}%/${probs.away}% \u2014 honest engine, upsets included.</p>
+      <p class="sub">Pre-match odds ${probs.home}%/${probs.draw}%/${probs.away}%, honest engine, upsets included.</p>
       <button class="btn" onclick="render(mlHome)">CONTINUE \u2794</button>
     </div>
   </div>`);
@@ -2284,7 +2284,7 @@ function mlDivHome() {
   return `<div class="screen">${mlTopbar()}
     <div class="panel">
       <h2>\ud83c\udfae AI DIVISIONS <span class="badge gold">DIVISION ${d}</span></h2>
-      <p class="sub">A side ladder: <b>${rules.MATCHES} matches per phase</b>, AI squads get stronger every division. Win <b>${rules.PROMOTE_WINS}</b> and you go up; lose <b>${rules.RELEGATE_LOSSES}</b> and you drop. True odds on every match \u2014 same engine as the league.</p>
+      <p class="sub">A side ladder: <b>${rules.MATCHES} matches per phase</b>, AI squads get stronger every division. Win <b>${rules.PROMOTE_WINS}</b> and you go up; lose <b>${rules.RELEGATE_LOSSES}</b> and you drop. True odds on every match, same engine as the league.</p>
       <div class="kv"><span>Phase progress</span><b>${ph.p}/${rules.MATCHES} played \u00b7 ${ph.w}W ${ph.d}D ${ph.l}L</b></div>
       <div class="mombar progress" style="margin:4px 0 8px"><div class="momfill" style="width:${Math.round(100 * ph.p / rules.MATCHES)}%"></div></div>
       <div class="kv"><span>Ladder position</span><b>D${d} of D${rules.TOP} \u00b7 lifetime best D${M.div.best}</b></div>
@@ -2300,7 +2300,7 @@ function mlDivHome() {
     </div>
     <div class="panel"><h2>Checkpoint rewards</h2>
       ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(x => { const r = rules.reward(x, true); return `<div class="kv" ${x === d ? 'style="color:var(--gold)"' : ""}><span>D${x} promotion</span><b>+${fmtM(r.gp)} \u00b7 +${r.lc} LC</b></div>`; }).join("")}
-      <p class="sub">Winning the D1 phase pays ${fmtM(rules.reward(1, true).gp)} + ${rules.reward(1, true).lc} LC and a trophy. Every match shows the engine's own probability before kick-off \u2014 series 0-3, 4-6 or 7-7-6 style phases both count.</p>
+      <p class="sub">Winning the D1 phase pays ${fmtM(rules.reward(1, true).gp)} + ${rules.reward(1, true).lc} LC and a trophy. Every match shows the engine's own probability before kick-off, series 0-3, 4-6 or 7-7-6 style phases both count.</p>
     </div>
     <div class="panel"><h2>Record by division</h2>
       ${M.div.hist.length ? M.div.hist.slice(-12).reverse().map(h => `<div class="kv"><span>D${h.div} phase \u00b7 ${h.w}W ${h.d}D ${h.l}L</span><b>${h.result}</b></div>`).join("") : '<p class="sub">No completed phases yet.</p>'}
@@ -2345,7 +2345,7 @@ function mlDivFinish(me, oppc, probs, r) {
       <h1>${res === "W" ? "\ud83c\udf89 WIN" : res === "D" ? "\ud83e\udd1d DRAW" : "\ud83d\ude24 LOSS"}</h1>
       <h2>${me.short} ${my} - ${op} ${oppc.short}</h2>
       <p class="sub">AI Divisions \u00b7 D${d} \u00b7 phase ${M.div.ph.p}/${rules.MATCHES} (${M.div.ph.w}W ${M.div.ph.d}D ${M.div.ph.l}L)</p>
-      <p class="sub">Pre-match odds ${probs.home}%/${probs.draw}%/${probs.away}% \u2014 honest engine, upsets included.</p>
+      <p class="sub">Pre-match odds ${probs.home}%/${probs.draw}%/${probs.away}%, honest engine, upsets included.</p>
       ${outcome ? `<div class="cardevent">${outcome}</div>` : ""}
       <button class="btn" id="divback">${M.div.ph.p >= rules.MATCHES || outcome ? "BACK TO DIVISIONS \u2794" : "NEXT MATCH \u2794"}</button>
     </div>
@@ -2411,7 +2411,7 @@ function mlDivMatch(me, oppc, probs) {
 
 // ---------- event match screens ----------
 function mlEventPreview() {
-  if (M.matchday >= 18) { toast("Season over \u2014 events return next season"); render(mlHome); return ""; }
+  if (M.matchday >= 18) { toast("Season over, events return next season"); render(mlHome); return ""; }
   const mgr = mlGenManager(M.matchday);
   const done = !mlEventAvailable();
   const duel = mlStyleDuel(M.style || "possession", mgr.style);
@@ -2425,13 +2425,13 @@ function mlEventPreview() {
   return `<div class="screen">${mlTopbar()}
     <div class="panel">
       <h2>\ud83c\udfae EVENT MATCH \u00b7 MD ${M.matchday + 1}</h2>
-      <p class="sub">A rival manager account challenges you. <b>AI-controlled</b> \u2014 no servers, no tricks, same honest engine.</p>
+      <p class="sub">A rival manager account challenges you. <b>AI-controlled</b>, no servers, no tricks, same honest engine.</p>
       <div class="vsrow">
         <div class="vsteam"><div class="tname">${me.name}</div><div class="sub">str ${me.str}</div></div>
         <div class="vsx">VS</div>
         <div class="vsteam"><div class="tname">${oppc.name}</div><div class="sub">str ${oppc.str}</div></div>
       </div>
-      <p class="sub center" style="margin-bottom:4px">Win probability (true engine odds \u2014 never rigged)</p>
+      <p class="sub center" style="margin-bottom:4px">Win probability (true engine odds, never rigged)</p>
       <div class="probbar"><div class="pb-h" style="flex:${probs.home}">${probs.home}%</div>
         <div class="pb-d" style="flex:${probs.draw}">${probs.draw}%</div>
         <div class="pb-a" style="flex:${probs.away}">${probs.away}%</div></div>
@@ -2441,7 +2441,7 @@ function mlEventPreview() {
       <div class="kv"><span>Rewards</span><b>W +0.6M \u00b7 D +0.25M \u00b7 L +0.1M GP</b></div>
       <div class="kv"><span>Bonus</span><b>35% \ud83e\udd48 Silver Trainer on a win</b></div>
       <div class="kv"><span>Cost</span><b style="color:var(--red)">XI \u221215 fitness \u00b7 once per matchday</b></div>
-      ${done ? `<p class="sub center" style="margin-top:8px">\u2713 Played this matchday \u2014 next event unlocks after your league game.</p>
+      ${done ? `<p class="sub center" style="margin-top:8px">\u2713 Played this matchday, next event unlocks after your league game.</p>
         <button class="btn" id="evhome">BACK</button>`
       : `<button class="btn" id="evgo">PLAY EVENT \u26bd</button>
         <button class="btn secondary" id="evhome">BACK</button>`}
@@ -2530,7 +2530,7 @@ function mlEventFinish(mgr, r, probs) {
       ${drop ? `<div class="kv"><span>\ud83c\udf81 Trainer</span><b style="color:var(--gold)">${drop}</b></div>` : ""}
       <div class="kv"><span>XI fitness</span><b style="color:var(--red)">\u221215 each</b></div>
       <div class="kv"><span>Budget</span><b style="color:var(--gold)">${fmtM(M.budget)}</b></div>
-      <p class="sub">Pre-match odds ${probs.home}%/${probs.draw}%/${probs.away}% \u2014 honest engine.</p>
+      <p class="sub">Pre-match odds ${probs.home}%/${probs.draw}%/${probs.away}%, honest engine.</p>
       <button class="btn" onclick="render(mlHome)">CONTINUE \u2794</button>
     </div>
   </div>`);
@@ -2625,7 +2625,7 @@ function mlSeasonAwards(table, pos, strRank, prize, lcAward, clubIdx) { // hones
 }
 
 function mlSeasonEnd() {
-  if (M.ct && M.ct.alive && !M.ct.done && mlCtFixture()) { toast("\ud83c\udf0d Champions Trophy still in progress \u2014 play your CT tie first!"); render(mlPreview); return; }
+  if (M.ct && M.ct.alive && !M.ct.done && mlCtFixture()) { toast("\ud83c\udf0d Champions Trophy still in progress, play your CT tie first!"); render(mlPreview); return; }
   const table = E.computeTable(M.world.clubs, M.results);
   const pos = table.findIndex(t => t.i === M.clubIdx) + 1;
   const strRank = M.world.clubs.map((c, i) => ({ i, s: i === M.clubIdx ? mlTeamStr(0) : c.str }))
@@ -2681,17 +2681,17 @@ function mlSeasonEnd() {
   if (sacked) {
     M.pressure = (M.pressure || 0) + 1;
     mlEco(-M.budget * 0.15, 0, "Football levy (sacking)");
-    txt += " \u26a0\ufe0f Board unhappy (#" + pos + " with the #" + strRank + " squad) \u2014 budget cut 15%. Pressure: " + M.pressure + "/3.";
+    txt += " \u26a0\ufe0f Board unhappy (#" + pos + " with the #" + strRank + " squad), budget cut 15%. Pressure: " + M.pressure + "/3.";
     if (M.pressure >= 3) txt += " One more bad season and senior players will start leaving.";
-  } else if (M.pressure) { M.pressure = 0; txt += " Board satisfied \u2014 pressure reset."; }
+  } else if (M.pressure) { M.pressure = 0; txt += " Board satisfied, pressure reset."; }
   if ((M.pressure || 0) > 3) {
     const leavers = M.squad.filter(p => p.ovr >= 70).slice(0, 2);
-    for (const l of leavers) { M.squad = M.squad.filter(x => x.id !== l.id); mlNews("\ud83d\udeaa " + l.name + " walks out \u2014 no faith in the project."); }
+    for (const l of leavers) { M.squad = M.squad.filter(x => x.id !== l.id); mlNews("\ud83d\udeaa " + l.name + " walks out, no faith in the project."); }
   }
   if (pos === 1) { M.trophies = M.trophies || []; M.trophies.push({ s: M.season, t: M.tier === 0 ? "\ud83c\udfc6 League Title" : "\ud83c\udf0d Continental Title" }); }
   if (M.cup.done) { M.trophies = M.trophies || []; M.trophies.push({ s: M.season, t: "\ud83c\udfc6 Cup" }); }
   function reattach(world) {
-    // your founded club replaces the weakest slot in any new world — identity persists
+    // your founded club replaces the weakest slot in any new world, identity persists
     let idx = 0, weakest = 1e9;
     world.clubs.forEach((c, i) => { if (c.str < weakest) { weakest = c.str; idx = i; } });
     Object.assign(world.clubs[idx], { name: M.clubName || mlClub().name, short: M.clubShort || mlClub().short, col1: "#e8c15a", col2: "#131a14", founded: true });
@@ -2705,11 +2705,11 @@ function mlSeasonEnd() {
     M.world = E.makeWorld(1, nextSeed, M.region);  // Continental Super League (own clubs + fixtures)
     M.clubIdx = reattach(M.world);
     mlSuperFixtures();
-    txt += " \ud83c\udf89 PROMOTED \u2014 " + (M.clubName || "your club") + " reach the Continental Super League!";
+    txt += " \ud83c\udf89 PROMOTED, " + (M.clubName || "your club") + " reach the Continental Super League!";
   } else if (relegated) {
     M.tier = 0;
     if (M.galaxy) { mlAttachNational(M.nationalIdx != null ? M.nationalIdx : seasonClubIdx); } else { M.world = E.makeWorld(0, nextSeed, M.region); M.clubIdx = reattach(M.world); }
-    txt += " \ud83d\udcc9 Relegated \u2014 back to the national league. The dynasty continues.";
+    txt += " \ud83d\udcc9 Relegated, back to the national league. The dynasty continues.";
   } else if (M.tier === 0 && M.galaxy) {
     mlAttachNational(seasonClubIdx);               // THE S2 FIX: my league IS the galaxy league, same clubs
   } else {
@@ -2768,7 +2768,7 @@ function mlApplyGift(g) {
     p.gift = g.id || true;
     p.value = mlValue(p.ovr, p.age) * 1.2;
     M.squad.push(p);
-    mlNews("\ud83c\udf81 GIFT PLAYER: " + p.name + " (" + p.card + " " + p.ovr + ") joins the squad \u2014 free!");
+    mlNews("\ud83c\udf81 GIFT PLAYER: " + p.name + " (" + p.card + " " + p.ovr + ") joins the squad, free!");
   }
   if (g.mlgp || g.mllc) mlNews("\ud83c\udf81 Gift" + (g.title ? " \u00b7 " + g.title : "") + ":" + (g.mlgp ? " +" + g.mlgp + "M GP" : "") + (g.mllc ? " +" + g.mllc + " LC" : "") + ".");
 }
@@ -2798,7 +2798,7 @@ window.ML = {
         if (q.length) {
           for (const g of q) mlApplyGift(g);
           localStorage.removeItem("flMlGifts"); if (window.flMirror) flMirror("flMlGifts", null);
-          mlSave(); toast("\ud83c\udf81 " + q.length + " gift" + (q.length > 1 ? "s" : "") + " delivered \u2014 check News!");
+          mlSave(); toast("\ud83c\udf81 " + q.length + " gift" + (q.length > 1 ? "s" : "") + " delivered, check News!");
         }
       } catch (e) {}
     }
@@ -2817,7 +2817,7 @@ window.ML = {
       M.clubIdx = idx;
       M.world = { tier: 0, clubs: L.clubs, fixtures: L.fixtures, h2h: {} };
       M.results = []; M.matchday = Math.min(M.matchday, 17); M.ct = null; M.ctQual = false;
-      mlNews("\ud83c\udf0d THE WORLD OPENS UP: your league is now the " + L.name + " \u2014 5 more leagues run alongside, with the \ud83c\udfc6 Champions Trophy for the best.");
+      mlNews("\ud83c\udf0d THE WORLD OPENS UP: your league is now the " + L.name + ", 5 more leagues run alongside, with the \ud83c\udfc6 Champions Trophy for the best.");
       mlSave();
     }
     render(M ? mlHome : mlCreate);

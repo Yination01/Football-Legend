@@ -32,8 +32,8 @@ wave-3 suite 127, **wave-4 suite 49**).
 |---|---|---|---|
 | **W1** | 7, 8, 10, 14 | Tactics core, form arrows, the S2 bug, the refresh bug | **Implemented (in code, unreleased)** |
 | **W2** | 1, 2, 3, 4, 5, 11 | Match-day experience + defender decision matrix | **Implemented (in code, unreleased)** |
-| **W3** | 6, 9, 12, 13, 15, 16, 17 | Career, economy, shop, awards, divisions | Planned |
-| **W4** | 18 | Cloud leaderboard hardening (owner-assisted) | Planned (owner tasks listed) |
+| **W3** | 6, 9, 12, 13, 15, 16, 17 | Career, economy, shop, awards, divisions | **Implemented (in code, unreleased)**, suite `test-wave3.js` |
+| **W4** | 18 | Cloud leaderboard hardening (owner-assisted) | **Implemented (in code, unreleased)**, suite `test-wave4.js`; owner SQL and checks still listed in section 5 |
 
 ---
 

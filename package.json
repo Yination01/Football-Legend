@@ -31,5 +31,8 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3"
+  },
+  "dependencies": {
+    "three": "0.160.0"
   }
 }
