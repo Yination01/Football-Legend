@@ -1282,6 +1282,15 @@ function matchScreen(fx, displayedProbs) {
     const decEl = $("#decision");
     const canvas = $("#pitch"), ctx = canvas.getContext("2d");
     canvas.width = 800; canvas.height = 480;
+    // 3D goal for the replay (round 4, docs/DESIGN-GOAL-3D.md): loaded on first use; null if it fails, and the 2D goal stays
+    let goal3d = null, goal3dLoading = null;
+    function ensureGoal3D() {
+      if (!goal3dLoading) goal3dLoading = import("./goal3d.js")
+        .then((m) => m.mountGoal3D(document.getElementById("goal3d"), "models/goal.glb"))
+        .then((g) => { goal3d = g; return g; })
+        .catch((e) => { console.warn("3D goal unavailable, using the 2D goal:", e); return null; });
+      return goal3dLoading;
+    }
 
     function addTick(min, text, cls) {
       const d = document.createElement("div");
@@ -1295,6 +1304,7 @@ function matchScreen(fx, displayedProbs) {
       if (momentActive) { done(); return; } // never stack animations
       momentActive = true;
       canvas.style.display = "block";
+      ensureGoal3D();
       const CW = 800, CH = 480;
       canvas.width = CW; canvas.height = CH;
       const attCol = ev.team === 0 ? H.col1 : A.col1;
@@ -1452,6 +1462,7 @@ function matchScreen(fx, displayedProbs) {
         finished = true;
         momentActive = false;
         canvas.style.display = "none";
+        if (goal3d) goal3d.hide();
         if (viewMode === "live2d" && !live.raf) { live.last = 0; live.raf = requestAnimationFrame(drawLive); }
         done();
       }
@@ -1755,6 +1766,7 @@ function matchScreen(fx, displayedProbs) {
         const actors = acast.actors, keeper = acast.keeper;
 
         drawScene(bw, actors, keeper);
+        if (goal3d) { const gl3 = proj(100, 38, 0), gr3 = proj(100, 62, 0); goal3d.draw(canvas.getBoundingClientRect(), gl3.x, gr3.x, gl3.gy); }
 
         // confetti
         if (outcome === "goal" && f > IMPACT && !confetti) {
@@ -2462,7 +2474,7 @@ function matchScreen(fx, displayedProbs) {
         draw(ev, t < 0.15 ? 0 : (t - 0.15) / 0.85);
         if (t >= 1) {
           i++; started = now;
-          if (i >= hlQueue.length) { canvas.style.display = "none"; done(); return; }
+          if (i >= hlQueue.length) { canvas.style.display = "none"; if (goal3d) goal3d.hide(); done(); return; }
         }
         setTimeout(tick, 16);
       }
@@ -2473,7 +2485,7 @@ function matchScreen(fx, displayedProbs) {
     function step() {
       if (momentActive) {
         momentSince++;
-        if (momentSince > 40) { momentActive = false; canvas.style.display = "none"; momentSince = 0; } // watchdog: never wedge the match
+        if (momentSince > 40) { momentActive = false; canvas.style.display = "none"; if (goal3d) goal3d.hide(); momentSince = 0; } // watchdog: never wedge the match
         else { return; }
       } else momentSince = 0;
       if (match.state.pending) { clearInterval(timer); timer = null; return; }
@@ -2663,6 +2675,7 @@ function matchScreen(fx, displayedProbs) {
     </div>
     <canvas id="live2d" width="800" height="520" style="display:none"></canvas>
     <canvas id="pitch"></canvas>
+    <canvas id="goal3d"></canvas>
     <div id="decision" class="decisionbox" style="display:none"></div>
     <div class="momwrap">
       <div class="mombar"><div class="momfill" id="momfill" style="width:50%"></div></div>
