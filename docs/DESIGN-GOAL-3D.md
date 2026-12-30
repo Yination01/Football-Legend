@@ -53,3 +53,36 @@ The replay cutscene is a screen. Under the project rules, a screen rework needs 
 
 - Orthographic, not perspective. The goal looks flat-on, like the 2D goal. Players can run behind the goal frame and be hidden by it, since the overlay sits above the pitch.
 - No new automated check was added. The suite (1315 checks) passes. Visual check in a browser is still needed.
+
+## Round 4b: fixing the three limits (draft, not approved)
+
+Status: DRAFT. No code until the user approves this section.
+
+### 1. Perspective instead of flat
+
+- The pitch's `proj()` is a hand-tuned curve, not a real camera, so no camera matches it exactly.
+- Proposal: a `PerspectiveCamera` fitted to the goal's own projected points (the two post bases and the two top corners from `proj()`). The goal then gets the same tilt and depth as the pitch around it.
+- Limit that remains: the match is exact at the goal only. It is not exact across the whole pitch.
+
+### 2. Goal behind the players
+
+- Proposal: render the 3D goal to an offscreen WebGL canvas, then call `ctx.drawImage()` on the 2D pitch canvas, after the goal's 2D outline and before the actors.
+- This removes the overlay and its CSS positioning. Players then draw over the goal, as they should.
+- Cost: one extra copy per frame during the replay only.
+
+### 3. 3D net
+
+- Procedural mesh, no new asset: a back and side net behind and around the frame, built from a grid with a thin-line texture and alpha.
+- After the goal, the net ripples: a vertex offset over about 0.5 s, the same timing as the 2D ripple in `game/app.js`.
+- The net is drawn as geometry, not as 2D lines.
+
+### Scope and risks
+
+- Balance: unchanged.
+- Files: `game/goal3d.js`, `game/app.js` (the goal block and frame loop), `game/style.css` (overlay removed).
+- Re-stamp and suite after the change. Reduce motion: the net does not ripple (same rule as round 2).
+- Browser check is still needed. The sandbox has no headless browser, so the user must check the replay on the web preview.
+
+## Approval needed
+
+- [ ] Approve round 4b as above
