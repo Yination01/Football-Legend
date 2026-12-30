@@ -2518,6 +2518,7 @@ function matchScreen(fx, displayedProbs) {
     }
     function runClock() {
       clearInterval(timer);
+      if (paused) return; // PAUSE holds the clock, even when a replay or speed button restarts it
       if (match.state.pending) return; // decision owns the flow
       timer = setInterval(step, speed === 0.5 ? 640 : speed === 1 ? 320 : speed === 2 ? 120 : 20);
     }
