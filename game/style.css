@@ -207,10 +207,6 @@ textarea::placeholder { color: var(--muted); }
 .tick.goal { background: rgba(23,181,88,.18); border-left: 3px solid var(--green); font-weight: 700; }
 .tick.goal.opp { background: rgba(226,85,85,.15); border-left-color: var(--red); }
 .tick.you { border-left: 3px solid var(--gold); background: rgba(242,201,76,.1); }
-/* 3D goal overlay for the replay (round 4): placed over the pitch by goal3d.js */
-canvas#goal3d {
-  position: fixed; display: none; pointer-events: none; z-index: 1;
-}
 canvas#pitch {
   width: 100%; aspect-ratio: 5 / 3; display: none;
   border-radius: 12px; margin-bottom: 10px;

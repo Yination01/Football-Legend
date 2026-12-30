@@ -51,12 +51,12 @@ The replay cutscene is a screen. Under the project rules, a screen rework needs 
 
 ## Known limits
 
-- Orthographic, not perspective. The goal looks flat-on, like the 2D goal. Players can run behind the goal frame and be hidden by it, since the overlay sits above the pitch.
+- (Fixed in round 4b: the camera is now perspective.) Earlier note: orthographic, not perspective. The goal looks flat-on, like the 2D goal. Players can run behind the goal frame and be hidden by it, since the overlay sits above the pitch.
 - No new automated check was added. The suite (1315 checks) passes. Visual check in a browser is still needed.
 
-## Round 4b: fixing the three limits (draft, not approved)
+## Round 4b: fixing the three limits
 
-Status: DRAFT. No code until the user approves this section.
+Status: APPROVED by the user ("approve round 4b"). Built in the web preview; Android not synced.
 
 ### 1. Perspective instead of flat
 
@@ -85,4 +85,6 @@ Status: DRAFT. No code until the user approves this section.
 
 ## Approval needed
 
-- [ ] Approve round 4b as above
+- [x] Approve round 4b as above
+- [x] Built: perspective camera 1.5 m high, fitted to the 2D post corners (fit error under 0.3 px); goal drawn into the pitch canvas under the actors; 102-vertex procedural net that ripples for about 0.5 s after a goal (off with reduce motion)
+- [ ] Browser check on the web preview (pending)
